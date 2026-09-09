@@ -67,11 +67,11 @@ def pad_batch2(x, tx, ptr, return_mask=False):
     for i in range(bsz):
         num_node = ptr[i + 1] - ptr[i]
         if isinstance(x, (list, tuple)):
-            for j in range(len(x)):
-                new_x[j][i][:num_node] = x[j][ptr[i]:ptr[i + 1]]
+            for j, feature in enumerate(x):
+                new_x[j][i][:num_node] = feature[ptr[i]:ptr[i + 1]]
                 new_tx[j][i][:num_node] = tx[j][ptr[i]:ptr[i + 1]]
                 if cls_tokens:
-                    new_x[j][i][-1] = x[j][all_num_nodes + i]
+                    new_x[j][i][-1] = feature[all_num_nodes + i]
                     new_tx[j][i][-1] = tx[j][all_num_nodes + i]
         else:
             new_x[i][:num_node] = x[ptr[i]:ptr[i + 1]]
@@ -111,10 +111,10 @@ def pad_batch(x, ptr, return_mask=False):
     for i in range(bsz):
         num_node = ptr[i + 1] - ptr[i]
         if isinstance(x, (list, tuple)):
-            for j in range(len(x)):
-                new_x[j][i][:num_node] = x[j][ptr[i]:ptr[i + 1]]
+            for j, feature in enumerate(x):
+                new_x[j][i][:num_node] = feature[ptr[i]:ptr[i + 1]]
                 if cls_tokens:
-                    new_x[j][i][-1] = x[j][all_num_nodes + i]
+                    new_x[j][i][-1] = feature[all_num_nodes + i]
         else:
             new_x[i][:num_node] = x[ptr[i]:ptr[i + 1]]
             if cls_tokens:

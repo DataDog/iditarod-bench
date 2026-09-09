@@ -130,16 +130,20 @@ class STVVocabulary:
         for frame in span_frames:
             for _tid, group in frame.groupby("trace_id"):
                 n_traces += 1
-                for path, value in self._extract_features(group).items():
-                    v = float(value)
-                    s = stats.get(path)
-                    if s is None:
-                        stats[path] = [1.0, v, v * v]
-                    else:
-                        s[0] += 1.0
-                        s[1] += v
-                        s[2] += v * v
+                self._update_feature_stats(stats, group)
         return {"stats": stats, "n_traces": n_traces}
+
+    def _update_feature_stats(self, stats: dict[str, list[float]], group: pd.DataFrame) -> None:
+        """Accumulate one trace in feature extraction order (also used by SCPV)."""
+        for path, value in self._extract_features(group).items():
+            v = float(value)
+            s = stats.get(path)
+            if s is None:
+                stats[path] = [1.0, v, v * v]
+            else:
+                s[0] += 1.0
+                s[1] += v
+                s[2] += v * v
 
     @classmethod
     def fit_merge(
