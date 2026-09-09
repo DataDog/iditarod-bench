@@ -1,0 +1,71 @@
+task: fd
+subtask: FD-1m
+experiment_name: trace-pooling-ablation
+seed: 42
+model:
+  architecture: metric_trace
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    input_norm: true
+    metric_norm: standard # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
+    # samples and its running stats are unusable, which costs ~0.10 auprc on
+    # the metric branch alone. A fixed train scaler is batch-independent.
+    trace_norm: batchnorm
+    trace_proj_dim: 25 # 25 x 2 contrast cells = 50 emitted columns, the handcrafted width, so the
+    # comparison is not confounded by a 10x wider block (256 x 2 unprojected)
+    set_pool: mean
+    trace_cross_cell: reference_diff
+    # refuses a trainable encoder in front of it. Forward is identical to 0.0.
+    trace_chunk_size: 4096
+trace_encoder:
+  encoder_type: set
+  model_name: deepset
+  hidden_dim: 384
+  output_dim: 128
+  dropout: 0.1
+  phi_num_layers: 4
+  rho_num_layers: 4
+  aggregation: sum
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+  # Query-side Qwen settings are inert outside TR; keeping them here makes this block identical
+  # across every task and ablation while preserving the GIN/Qwen retrieval setup.
+  max_length: 32768
+  chunking: true
+  chunk_size: 32768
+  overlap: 256
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 1
+  attn_implementation: flash_attention_2
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.003 # gin's measured optimum: 0.286 mean auprc against 0.255 at lr 0.03
+  batch_size: 4 # a graph encoder cannot hold 1024 instances, so accumulation restores it
+  weight_decay: 0.5
+  # 8 ranks x 4 = 32 per micro-step, so a 446-instance epoch is 14 micro-batches PER RANK. Lightning
+  # divides the loss by accumulate_grad_batches whatever the real count, so 32 keeps BOTH the one
+  # optimizer step per epoch AND the handcrafted recipe's update size.
+  accumulate_grad_batches: 32
+  precision: 32-true
+  devices: 8
+  scheduler: none
+  monitor: none # best = last, the handcrafted recipe
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+    - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128
+  build_workers: 32

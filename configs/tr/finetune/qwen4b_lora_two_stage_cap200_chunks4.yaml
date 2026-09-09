@@ -1,0 +1,60 @@
+# Explicit two-stage candidate, not a selected paper default.
+task: tr
+experiment_name: tr-two-stage-candidates
+run_name_suffix: qwen4b_lora_two_stage_cap200_chunks4
+B: 1
+seed: 142
+trace_encoder:
+  encoder_type: language
+  model_name: Qwen/Qwen3-Embedding-4B
+  freeze: false
+  use_lora: true
+  max_length: 32768
+  chunking: true
+  chunk_size: 2048
+  overlap: 256
+  tokenizer_batch_size: 8
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 4
+  max_train_chunks_per_trace: 4
+  gradient_checkpointing: true
+  attn_implementation: flash_attention_2
+  use_embedding_cache: false
+model:
+  architecture: dual_encoder
+  shared_weights: false
+  query_model_name: null
+  query_freeze: true
+  similarity: cosine
+  loss: margin_ranking
+  margin: 1.0
+  args:
+    hidden_reduction_factors:
+    - 1
+    projection_activation: none
+    projection_dropout: 0.0
+trainer:
+  max_epochs: 50
+  projection_only_after_epochs: 5
+  projection_only_max_pairs_per_query: 200
+  projection_only_max_chunks_per_trace: 4
+  lr: 0.0001
+  batch_size: 1
+  accumulate_grad_batches: 16
+  precision: bf16-mixed
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: none
+  devices: 8
+  enable_validation: true
+  run_initial_validation: false
+  patience: 10
+  min_delta: 0.002
+  monitor: val/all/ndcg_10
+  monitor_mode: max
+data:
+  version: 0.2.3
+  val_ratio: 0.15
+  dataloader_num_workers: 0
+  max_pairs_per_query: 10

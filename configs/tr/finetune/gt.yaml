@@ -1,0 +1,71 @@
+task: tr
+experiment_name: tr-dual-encoder-finetune
+run_name_suffix: query_Qwen3-Embedding-4B_margin_ranking
+B: 1
+seed: 42
+
+trace_encoder:
+  encoder_type: graph
+  model_name: gt
+  gnn_hidden_dim: 128            # paper ZINC uses 64; bumped to 128 for trace-sized features
+  gnn_output_dim: 128
+  gnn_num_layers: 10             # paper ZINC default
+  gnn_dropout: 0.0               # paper ZINC default
+  gnn_extra_args:
+    num_heads: 8                 # head_dim = hidden_dim / num_heads = 16
+    lap_eig_k: 8                 # paper ZINC default
+  lap_eig_k: 8                   # builder-side: must match encoder's lap_eig_k
+  make_undirected: true          # required for symmetric Laplacian + sparse attention semantics
+  use_vn: false
+  pooling: mean                  # paper readout is mean over nodes
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+  # Query-side chunking for the frozen Qwen3-Embedding-4B encoder.
+  max_length: 32768
+  chunking: true
+  chunk_size: 32768
+  overlap: 256
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 1
+  attn_implementation: flash_attention_2
+
+model:
+  architecture: dual_encoder
+  shared_weights: false
+  query_model_name: Qwen/Qwen3-Embedding-4B
+  query_freeze: true
+  similarity: cosine
+  loss: margin_ranking
+  margin: 1.0
+  args:
+    hidden_dims: [2560]          # Qwen3-Embedding-4B output dim
+    projection_activation: none
+    projection_dropout: 0.0
+
+trainer:
+  max_epochs: 50
+  lr: 0.0007                     # paper ZINC default
+  batch_size: 8                  # mirrors Graphormer/Qwen sibling; GT attention is sparse so more headroom
+  accumulate_grad_batches: 4     # effective batch = 32
+  precision: "bf16-mixed"
+  sync_batchnorm: true           # GT post-norm BN1d needs SyncBN under DDP (last partial batch can land 1 single-span trace on one rank)
+  optimizer: adam                # paper uses vanilla Adam, NOT AdamW
+  weight_decay: 0.0              # paper default
+  scheduler: reduce_on_plateau   # paper config: ReduceLROnPlateau on val loss
+  factor: 0.5                    # paper default
+  plateau_patience: 15           # paper default for ZINC
+  min_lr: 1.0e-6                 # paper stops training when lr < 1e-6
+  devices: 1
+  patience: 10
+  monitor: "val/all/ndcg_10"
+  monitor_mode: max
+
+data:
+  version: "0.2.3"
+  val_ratio: 0.15
+  dataloader_num_workers: 16
+  max_pairs_per_query: 200

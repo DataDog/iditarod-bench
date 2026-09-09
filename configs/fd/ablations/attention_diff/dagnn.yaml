@@ -1,0 +1,63 @@
+task: fd
+subtask: FD-1m
+experiment_name: trace-pooling-ablation
+seed: 42
+model:
+  architecture: metric_trace
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    input_norm: true
+    metric_norm: standard
+    trace_norm: batchnorm
+    trace_proj_dim: 25
+    set_pool: attention
+    trace_cross_cell: reference_diff
+    trace_chunk_size: 4096
+    set_pool_out: 25
+    set_pool_dropout: 0.1
+trace_encoder:
+  encoder_type: graph
+  model_name: dagnn
+  gnn_hidden_dim: 128
+  gnn_output_dim: 128
+  gnn_num_layers: 2
+  gnn_dropout: 0.1
+  gnn_extra_args:
+    bidirectional: true
+    agg: attn_h
+    readout_pool: max
+    readout_include_input: false
+  compute_topo_depth: true
+  make_undirected: false
+  use_vn: false
+  pooling: mean
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.003
+  batch_size: 4
+  weight_decay: 0.5
+  accumulate_grad_batches: 32
+  precision: bf16-mixed
+  devices: 8
+  scheduler: none
+  monitor: none
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+    - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128
+  build_workers: 32

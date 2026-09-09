@@ -1,0 +1,44 @@
+task: tr
+experiment_name: tr-dual-encoder-finetune
+run_name_suffix: query_Qwen3-Embedding-4B_stv_margin_ranking
+B: 1
+seed: 42
+
+trace_encoder:
+  encoder_type: vector
+  model_name: stv
+  token_pool: last                    # Forwarded to Qwen query encoder (trained with last-token pooling)
+  max_forward_batch: 1                # Qwen 4B is memory-hungry
+  attn_implementation: flash_attention_2
+
+model:
+  architecture: dual_encoder
+  shared_weights: false
+  query_model_name: Qwen/Qwen3-Embedding-4B
+  query_freeze: true
+  similarity: cosine
+  loss: margin_ranking
+  margin: 1.0
+  args:
+    hidden_dims: [2560]               # Match Qwen3-Embedding-4B hidden_size
+    projection_activation: none
+    projection_dropout: 0.0
+
+trainer:
+  max_epochs: 50
+  lr: 0.0001
+  batch_size: 2
+  precision: bf16-mixed
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: none
+  devices: 4
+  patience: 10
+  monitor: "val/all/ndcg_10"
+  monitor_mode: max
+
+data:
+  version: "0.2.3"
+  val_ratio: 0.15
+  dataloader_num_workers: 16
+  max_pairs_per_query: 200

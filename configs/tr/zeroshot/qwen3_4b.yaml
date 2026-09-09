@@ -1,0 +1,35 @@
+task: tr
+experiment_name: tr-dual-encoder-zeroshot
+B: 1
+seed: 42
+
+trace_encoder:
+  encoder_type: language
+  model_name: Qwen/Qwen3-Embedding-4B
+  freeze: true
+  # 32K context per https://huggingface.co/Qwen/Qwen3-Embedding-4B#qwen3-embedding-series-model-list
+  # (tokenizer reports 131072 but model was trained on 32K)
+  max_length: 32768
+  chunking: true
+  chunk_size: 32768
+  overlap: 256
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 1
+  attn_implementation: flash_attention_2
+
+model:
+  architecture: dual_encoder
+  shared_weights: true
+  query_freeze: true
+  similarity: cosine
+
+trainer:
+  max_epochs: 0
+  batch_size: 2
+  precision: bf16-mixed
+  devices: 4
+
+data:
+  version: "0.2.3"
+  dataloader_num_workers: 16

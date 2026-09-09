@@ -1,0 +1,11 @@
+task: lb
+experiment_name: lb-encoder-comparison-v0.2.2
+seed: 42
+
+model:
+  architecture: max_duration
+
+data:
+  version: 0.2.2
+  train_source: datadog
+  test_sources: [datadog, uber]

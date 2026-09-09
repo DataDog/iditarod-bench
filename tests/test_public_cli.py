@@ -1,0 +1,249 @@
+from dataclasses import asdict
+import os
+from types import SimpleNamespace
+import sys
+
+import pytest
+import yaml
+
+from baselines import __main__ as cli
+from baselines.config import Config
+from iditarod.config import FD_SUBTASKS
+
+
+REMOVED_OPTIONS = [
+    "--resume", "--debug", "--max-epochs", "--experiment-name", "--run-name",
+    "--lr", "--projection-only-after-epochs", "--batch-size", "--precision",
+    "--devices", "--accumulate-grad-batches", "--gradient-clip-val",
+    "--optimizer", "--weight-decay", "--beta1", "--beta2", "--scheduler",
+    "--warmup-steps", "--min-lr", "--factor", "--plateau-patience",
+    "--data-version", "--data-fraction", "--dataloader-num-workers", "--val-ratio",
+    "--train-source", "--test-sources", "--patience", "--min-delta",
+    "--architecture", "--similarity", "--loss", "--encoder-type",
+    "--encoder-model-name", "--token-pool", "--max-length",
+]
+
+
+@pytest.mark.parametrize("option", REMOVED_OPTIONS)
+def test_removed_cli_options_fail_before_loading_or_training(option, monkeypatch):
+    def fail(*args):
+        pytest.fail("Unsupported flags must fail before config loading or training")
+
+    monkeypatch.setattr(cli, "load_config", fail)
+    monkeypatch.setattr(cli, "run", fail)
+    monkeypatch.setattr(sys, "argv", ["baselines", "train", "--config", "recipe.yaml", option])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+
+
+@pytest.mark.parametrize("arguments", [
+    [], ["--config"], ["--config", "one.yaml", "two.yaml"],
+    ["--config", "one.yaml", "--config", "two.yaml"],
+    ["--config", "one.yaml", "--B", "2"],
+    ["--config", "one.yaml", "--B", "1.0"],
+    ["--config", "one.yaml", "--seed", "1.5"],
+    ["--config", "one.yaml", "--subtask", "invalid-window"],
+    ["--config", "one.yaml", "--run-name", "removed"],
+])
+def test_cli_requires_exactly_one_yaml_and_valid_scalar_axes(arguments):
+    with pytest.raises(SystemExit) as error:
+        cli.build_parser().parse_args(["train", *arguments])
+    assert error.value.code == 2
+
+
+def test_cli_retains_only_named_selections_and_scalar_types():
+    parser = cli.build_parser()
+    train = parser._subparsers._group_actions[0].choices["train"]
+    assert set(train._option_string_actions) == {
+        "-h", "--help", "--config", "--seed", "--B", "--subtask", "--output-dir",
+        "--data-root", "--offline", "--print-config", "--run-name-suffix",
+    }
+    args = parser.parse_args([
+        "train", "--config", "recipe.yaml", "--seed", "75", "--B", "3",
+        "--offline", "--output-dir", "my runs", "--data-root", "my data",
+    ])
+    assert args.config == "recipe.yaml"
+    assert type(args.seed) is int and args.seed == 75
+    assert type(args.B) is int and args.B == 3
+    assert args.download is False
+    assert args.output_dir == "my runs" and args.data_root == "my data"
+    assert train._option_string_actions["--subtask"].choices == tuple(FD_SUBTASKS)
+
+
+@pytest.mark.parametrize("task,axis", [("tr", ["--B", "3"]), ("fd", ["--subtask", "FD-1m"])])
+@pytest.mark.parametrize("explicit_name", [None, "fixed-name"])
+def test_cli_selections_preserve_yaml_science_and_explicit_names(task, axis, explicit_name, monkeypatch):
+    monkeypatch.delenv("IDITAROD_RUN_NAME", raising=False)
+    config = Config.from_dict({
+        "task": task, "run_name": explicit_name, "run_name_suffix": "yaml",
+        "trainer": {"devices": [0, 1], "max_epochs": 23, "lr": 0.0007},
+        "data": {"data_fraction": 0.8},
+    })
+    before = asdict(config)
+    args = cli.build_parser().parse_args([
+        "train", "--config", "recipe.yaml", *axis, "--seed", "75",
+        "--data-root", "manual", "--offline", "--output-dir", "run",
+        "--run-name-suffix", "recipe_seed75",
+    ])
+    cli.override_config_from_cli(config, args)
+    expected = before | {
+        "seed": 75, "output_dir": "run", "run_name_suffix": "yaml_recipe_seed75",
+        "run_name": config.run_name,
+        "data": before["data"] | {"data_root": "manual", "download": False},
+        ("B" if task == "tr" else "subtask"): 3 if task == "tr" else "FD-1m",
+    }
+    assert asdict(config) == expected
+    if explicit_name:
+        assert config.run_name == explicit_name
+    else:
+        assert "yaml_recipe_seed75" in config.run_name
+        assert config.run_name.startswith("B3_" if task == "tr" else "FD-1m_")
+
+
+@pytest.mark.parametrize("task,axis", [
+    ("fd", ["--B", "1"]), ("ep", ["--B", "3"]),
+    ("tr", ["--subtask", "FD-1m"]), ("lb", ["--subtask", "FD-30s"]),
+])
+def test_cli_rejects_axes_for_other_tasks(task, axis):
+    args = cli.build_parser().parse_args(["train", "--config", "recipe.yaml", *axis])
+    with pytest.raises(ValueError, match="requires"):
+        cli.override_config_from_cli(Config(task=task), args)
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_cli_one_run_propagates_failure_and_cleans_parent_environment(tmp_path, monkeypatch, fails):
+    path = tmp_path / "recipe.yaml"
+    path.write_text("task: tr\nseed: 13\n")
+    for key in ("IDITAROD_RUN_NAME", "IDITAROD_RUN_PID"):
+        monkeypatch.delenv(key, raising=False)
+    calls = []
+
+    def run(config):
+        calls.append(config)
+        assert os.environ["IDITAROD_RUN_NAME"] == config.run_name
+        os.environ["IDITAROD_RUN_PID"] = str(os.getpid())
+        if fails:
+            raise RuntimeError("training failed")
+
+    monkeypatch.setattr(cli, "run", run)
+    monkeypatch.setattr(sys, "argv", ["baselines", "train", "--config", str(path)])
+    if fails:
+        with pytest.raises(RuntimeError, match="training failed"):
+            cli.main()
+    else:
+        cli.main()
+    assert len(calls) == 1
+    assert "IDITAROD_RUN_NAME" not in os.environ and "IDITAROD_RUN_PID" not in os.environ
+
+
+def test_print_config_does_not_train_write_or_mutate_run_environment(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "recipe.yaml"
+    path.write_text("task: fd\nseed: 13\ntrainer:\n  max_epochs: 23\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "run", lambda config: pytest.fail("Training on print-config"))
+    monkeypatch.setattr(sys, "argv", [
+        "baselines", "train", "--config", str(path), "--seed", "75",
+        "--subtask", "FD-30s", "--offline", "--print-config",
+    ])
+    before = dict(os.environ)
+    cli.main()
+    config = yaml.safe_load(capsys.readouterr().out)
+    assert config["seed"] == 75 and config["subtask"] == "FD-30s"
+    assert config["trainer"]["max_epochs"] == 23 and config["trainer"]["batch_size"] == 32
+    assert config["data"]["download"] is False
+    assert dict(os.environ) == before
+    assert list(tmp_path.iterdir()) == [path]
+
+
+@pytest.mark.parametrize("task,runner", [
+    ("tr", "run_tr"), ("fd", "run_fd"),
+    ("ep", "run_intrinsic"), ("lb", "run_intrinsic"),
+])
+def test_cli_dispatch_seeds_workers_before_task_run(task, runner, monkeypatch):
+    calls = []
+    config = Config(task=task, seed=75)
+
+    def run(config):
+        calls.append(("run", config))
+        return {"score": 1.0}
+
+    monkeypatch.setattr(cli, "L", SimpleNamespace(
+        seed_everything=lambda seed, **kwargs: calls.append((seed, kwargs)),
+    ))
+    monkeypatch.setattr(cli, runner, run)
+    assert cli.run(config) == {"score": 1.0}
+    assert calls == [(75, {"workers": True}), ("run", config)]
+
+
+@pytest.mark.parametrize("workspace", [None, ":16:8"])
+def test_cli_eager_imports_preserve_cublas_setup_and_lazy_lightgbm(tmp_path, workspace):
+    import subprocess
+    from pathlib import Path
+
+    script = """
+import importlib.abc
+import os
+import socket
+import sys
+
+seen = []
+class CheckImports(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'torch':
+            assert os.environ['CUBLAS_WORKSPACE_CONFIG'] == sys.argv[1]
+            seen.append(fullname)
+        if fullname == 'lightgbm' or fullname.startswith('lightgbm.'):
+            raise AssertionError('LightGBM must remain lazy')
+sys.meta_path.insert(0, CheckImports())
+def no_network(*args, **kwargs):
+    raise AssertionError('Unexpected network access')
+socket.socket.connect = no_network
+
+from baselines import __main__ as cli
+from baselines import run_utils
+assert seen == ['torch']
+assert os.environ['CUBLAS_WORKSPACE_CONFIG'] == sys.argv[1]
+assert cli.L is sys.modules['lightning']
+assert cli.asdict is sys.modules['dataclasses'].asdict
+assert cli.run_tr is sys.modules['baselines.tr.train'].run
+assert cli.run_fd is sys.modules['baselines.fd.train'].run
+assert cli.run_intrinsic is sys.modules['baselines.intrinsic.train'].run
+assert run_utils.AutoConfig is sys.modules['transformers'].AutoConfig
+assert 'lightgbm' not in sys.modules
+print('eager imports and cuBLAS setup passed')
+"""
+    env = dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1]),
+               PYTHONDONTWRITEBYTECODE="1")
+    if workspace is None:
+        env.pop("CUBLAS_WORKSPACE_CONFIG", None)
+    else:
+        env["CUBLAS_WORKSPACE_CONFIG"] = workspace
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", script, workspace or ":4096:8"],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "eager imports and cuBLAS setup passed" in result.stdout
+
+
+def test_cli_training_failure_exits_nonzero(tmp_path):
+    import subprocess
+    from pathlib import Path
+
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text("task: tr\nseed: 13\n")
+    driver = tmp_path / "failure.py"
+    driver.write_text(
+        "import sys\nfrom types import SimpleNamespace\n"
+        "def fail(config):\n    raise RuntimeError('fixture training failure')\n"
+        "sys.modules['baselines.tr.train'] = SimpleNamespace(run=fail)\n"
+        "from baselines.__main__ import main\nmain()\n"
+    )
+    result = subprocess.run(
+        [sys.executable, str(driver), "train", "--config", str(recipe)],
+        cwd=tmp_path, capture_output=True, text=True, timeout=30,
+        env=dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[1])),
+    )
+    assert result.returncode != 0
+    assert "fixture training failure" in result.stderr

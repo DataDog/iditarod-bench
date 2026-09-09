@@ -1,0 +1,71 @@
+task: tr
+experiment_name: tr-dual-encoder-finetune
+run_name_suffix: query_Qwen3-Embedding-4B_margin_ranking
+B: 1
+seed: 42
+
+trace_encoder:
+  encoder_type: graph
+  model_name: graphormer
+  gnn_hidden_dim: 768
+  gnn_output_dim: 768
+  gnn_num_layers: 12
+  gnn_dropout: 0.1
+  gnn_extra_args:
+    num_heads: 16            # halved from paper's 32 to fit big-N batches in 40GB; head_dim=48
+    attention_dropout: 0.1
+    ffn_dim: 768             # Graphormer convention: FFN inner = d (Appx B.2.1)
+    max_spatial_distance: 20
+    max_in_degree: 1         # tree property
+    max_out_degree: 64
+  make_undirected: true
+  use_vn: true               # Graphormer always uses its [VNode] readout
+  pooling: vn
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+  # Query-side chunking for the frozen Qwen3-Embedding-4B encoder.
+  max_length: 32768
+  chunking: true
+  chunk_size: 32768
+  overlap: 256
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 1
+  attn_implementation: flash_attention_2
+
+model:
+  architecture: dual_encoder
+  shared_weights: false
+  query_model_name: Qwen/Qwen3-Embedding-4B
+  query_freeze: true
+  similarity: cosine
+  loss: margin_ranking
+  margin: 1.0
+  args:
+    hidden_dims: [2560]      # Qwen3-Embedding-4B output dim
+    projection_activation: none
+    projection_dropout: 0.0
+
+trainer:
+  max_epochs: 50
+  lr: 0.0002                       # Graphormer-Base peak LR (Appx B.2.1)
+  batch_size: 8                    # bs=8 + accum=4 fits 40GB A100 with num_heads=16 + bf16-mixed
+  accumulate_grad_batches: 4       # effective batch = 32
+  precision: "bf16-mixed"
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: linear_warmup_linear  # microsoft/Graphormer convention
+  warmup_steps: 1000
+  devices: 1
+  patience: 10
+  monitor: "val/all/ndcg_10"
+  monitor_mode: max
+
+data:
+  version: "0.2.3"
+  val_ratio: 0.15
+  dataloader_num_workers: 16
+  max_pairs_per_query: 200

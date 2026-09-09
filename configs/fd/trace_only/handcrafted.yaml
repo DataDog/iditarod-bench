@@ -1,0 +1,51 @@
+task: fd
+subtask: FD-1m
+experiment_name: main
+seed: 42
+# Trace-only ablation: architecture `traces` builds no metric branch at all, so the score is what
+# the trace representation predicts on its own. metric_norm and input_norm are dropped as they
+# have no object here.
+model:
+  architecture: traces
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    trace_norm: batchnorm
+    trace_proj_dim: null
+    set_pool: sort
+    set_pool_top_k: 128        # >= data.traces_per_cell, so the exceedance count is exact, not estimated
+    set_pool_side: upper
+    set_pool_reference: quantile_scale   # the reference only yields a threshold, so two numbers per dim suffice
+    trace_cross_cell: tail_exceedance
+    tail_exceedance_q: [0.05, 0.95]        # two-sided: a learned dimension has arbitrary sign, so one tail is not meaningful for it
+    tail_exceedance_side: ["<", ">"]       # a low level counts BELOW, else the two levels sit on opposite scales
+    tail_exceedance_level_agg: mean
+    tail_exceedance_tau: 0.0   # the encoder is parameter-free, so no straight-through path is needed
+    trace_chunk_size: 4096
+trace_encoder:
+  encoder_type: vector
+  model_name: handcrafted
+  feature_set: soedge50
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.03
+  batch_size: 1024           # full batch: the objective is convex in the head, so no mini-batch noise
+  weight_decay: 0.5
+  precision: 32-true
+  devices: 1
+  scheduler: none
+  monitor: none              # best = last, which full-batch convergence on a convex objective justifies
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+  - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128       # also bounds memory: a full-set pool holds every retained trace at once
+  build_workers: 32

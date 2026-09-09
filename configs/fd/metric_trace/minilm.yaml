@@ -1,0 +1,74 @@
+task: fd
+subtask: FD-1m
+experiment_name: main
+seed: 42
+model:
+  architecture: metric_trace
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    input_norm: true
+    metric_norm: standard   # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
+                            # samples and its running stats are unusable, which costs ~0.10 auprc on
+                            # the metric branch alone. A fixed train scaler is batch-independent.
+    trace_norm: batchnorm
+    trace_proj_dim: 25      # 25 x 2 contrast cells = 50 emitted columns, the handcrafted width, so the
+                            # comparison is not confounded by a 10x wider block (256 x 2 unprojected)
+    set_pool: sort
+    set_pool_top_k: 128        # >= data.traces_per_cell, so the exceedance count is exact, not estimated
+    set_pool_side: upper
+    set_pool_reference: quantile_scale   # the reference only yields a threshold, so two numbers per dim suffice
+    trace_cross_cell: tail_exceedance
+    tail_exceedance_q: [0.05, 0.95]        # two-sided: a learned dimension has arbitrary sign, so one tail is not meaningful for it
+    tail_exceedance_side: ["<", ">"]       # a low level counts BELOW, else the two levels sit on opposite scales
+    tail_exceedance_level_agg: mean
+    tail_exceedance_tau: 0.1   # > 0 is REQUIRED here: a hard indicator severs the gradient and the model
+                               # refuses a trainable encoder in front of it. Forward is identical to 0.0.
+    trace_chunk_size: 4096
+trace_encoder:
+  encoder_type: language
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+  freeze: true
+  max_length: 256
+  chunking: true
+  chunk_size: 256
+  overlap: 64
+  # Overflow tokenization materializes every chunk in a CPU batch. Keep this deliberately small:
+  # the former implicit batch of 5000 drove individual cache builders above 300 GB RSS.
+  tokenizer_batch_size: 8
+  token_pool: mean
+  doc_pool: weighted_mean
+  batching_strategy: chunk_balanced
+  max_forward_batch: 32
+  gradient_checkpointing: false
+  use_embedding_cache: true
+  # The capped FD-10m cache is ~307 MiB/rank in float32. Keeping it in CPU RAM lets the frozen FD
+  # path bypass token-store reads/collation entirely on cache hits; mmap remains the global default.
+  embedding_cache_residency: memory
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.003
+  batch_size: 4
+  weight_decay: 0.5
+  # 8 ranks x 4 = 32 per micro-step, so a 446-instance epoch is 14 micro-batches PER RANK. Lightning
+  # divides the loss by accumulate_grad_batches whatever the real count, so 32 keeps BOTH the one
+  # optimizer step per epoch AND the handcrafted recipe's update size.
+  accumulate_grad_batches: 32
+  precision: bf16-mixed
+  devices: 8
+  scheduler: none
+  monitor: none              # best = last, the handcrafted recipe
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+  - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128
+  build_workers: 32

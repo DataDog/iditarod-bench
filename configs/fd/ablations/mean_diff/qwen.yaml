@@ -1,0 +1,72 @@
+task: fd
+subtask: FD-1m
+experiment_name: trace-pooling-ablation
+seed: 42
+model:
+  architecture: metric_trace
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    input_norm: true
+    metric_norm: standard # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
+    # samples and its running stats are unusable, which costs ~0.10 auprc on
+    # the metric branch alone. A fixed train scaler is batch-independent.
+    trace_norm: batchnorm
+    trace_proj_dim: 25 # 25 x 2 contrast cells = 50 emitted columns, the handcrafted width, so the
+    # comparison is not confounded by a 10x wider block (256 x 2 unprojected)
+    set_pool: mean
+    trace_cross_cell: reference_diff
+    # refuses a trainable encoder in front of it. Forward is identical to 0.0.
+    trace_chunk_size: 4096
+trace_encoder:
+  encoder_type: language
+  model_name: Qwen/Qwen3-Embedding-4B
+  freeze: true
+  # Keep the model's 32K context available, but tokenize documents in smaller chunks. FD timing
+  # measurements showed pathological 32K CPU-tokenization stragglers (roughly 9-10 minutes/chunk).
+  max_length: 32768
+  chunking: true
+  chunk_size: 2048
+  overlap: 256
+  # Bound overflow-tokenization RAM independently of the model forward batch.
+  tokenizer_batch_size: 8
+  token_pool: last
+  doc_pool: weighted_mean
+  batching_strategy: chunk_balanced
+  # FD-10m profiling measured 577.9 s for 986 traces at batch=1 while
+  # retaining at least 27 GB of free VRAM on every A100. Four-way batching
+  # removes the dominant launch overhead while preserving ample headroom.
+  max_forward_batch: 4
+  gradient_checkpointing: false
+  attn_implementation: flash_attention_2
+  use_embedding_cache: true
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.003
+  batch_size: 4
+  weight_decay: 0.5
+  # 8 ranks x 4 = 32 per micro-step, so a 446-instance epoch is 14 micro-batches PER RANK. Lightning
+  # divides the loss by accumulate_grad_batches whatever the real count, so 32 keeps BOTH the one
+  # optimizer step per epoch AND the handcrafted recipe's update size.
+  accumulate_grad_batches: 32
+  precision: bf16-mixed
+  devices: 8
+  # Secondary guard for exceptionally long language batches. Deterministic chunk balancing is the
+  # primary protection; this only prevents a residual straggler from timing out the DDP barrier.
+  dist_timeout_s: 21600
+  scheduler: none
+  monitor: none # best = last, the handcrafted recipe
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+    - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128
+  build_workers: 32

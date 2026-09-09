@@ -1,0 +1,13 @@
+task: ep
+experiment_name: ep-error-count-control-v0.4.0
+seed: 42
+
+model:
+  architecture: num_errors
+
+trainer: {}
+
+data:
+  version: 0.4.0
+  train_source: datadog
+  test_sources: [datadog, uber]
