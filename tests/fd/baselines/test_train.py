@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 import socket
@@ -172,6 +171,7 @@ runpy.run_module('baselines', run_name='__main__')
     assert metrics.iloc[0]["n"] == 12
     saved_config = yaml.safe_load((output / "config.yaml").read_text())
     assert saved_config["model"]["architecture"] == config["model"]["architecture"]
+    assert not (output / "checkpoints.json").exists()
     checkpoint_path = output / "checkpoints/best.ckpt"
     if modality is None:
         assert not checkpoint_path.exists()
@@ -183,5 +183,13 @@ runpy.run_module('baselines', run_name='__main__')
         assert has_trace == (modality != "metric")
         assert (output / "history.csv").is_file()
         assert (output / "metrics_last.csv").is_file()
-        selection = json.loads((output / "checkpoints.json").read_text())
-        assert selection["selected_checkpoint"] == str(checkpoint_path)
+        selection = next(
+            state for key, state in checkpoint["callbacks"].items()
+            if key.startswith("ModelCheckpoint")
+        )
+        assert selection["best_model_path"] == str(checkpoint_path)
+        if saved_config["trainer"]["monitor"] in (None, "none", "None", ""):
+            assert selection["best_model_score"] is None
+        else:
+            assert torch.isfinite(selection["best_model_score"])
+        assert (output / "checkpoints/last.ckpt").is_file()

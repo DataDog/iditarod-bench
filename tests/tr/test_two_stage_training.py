@@ -283,12 +283,14 @@ def test_two_stage_native_best_artifact_fresh_reload_matches_predictions(
     )
     for key, value in model.query_encoder.state_dict().items():
         torch.testing.assert_close(value, initial_query[key])
+    assert not list(out_dir.rglob("checkpoints.json"))
     info = json.loads((out_dir / "two_stage.json").read_text())
     assert info["best_score"] == pytest.approx(0.7)
     assert not info["resumable"]
     checkpoint = Path(info["selected_checkpoint"])
     saved = torch.load(checkpoint, weights_only=False)
     assert "optimizer_states" not in saved
+    assert saved["tr_prediction"] == info["representation"]
     assert any(k.startswith("trace_encoder.") for k in saved["state_dict"])
     assert any(k.startswith("query_encoder.") for k in saved["state_dict"])
     if use_lora:
@@ -332,6 +334,12 @@ def test_two_stage_native_best_artifact_fresh_reload_matches_predictions(
     pd.testing.assert_frame_equal(
         pd.read_csv("results/my-tr-prediction/predictions.csv"), reloaded
     )
+    manifest = Path("results/my-tr-prediction/checkpoints.json")
+    assert not manifest.exists()
+    # Old user manifests are neither rewritten nor deleted on prediction reruns.
+    manifest.write_text('{"existing": "owner artifact"}\n')
+    tr_train.predict_checkpoint(saved_config, checkpoint)
+    assert manifest.read_text() == '{"existing": "owner artifact"}\n'
     with pytest.raises(ValueError, match="selected two-stage"):
         tr_train.predict_checkpoint(inference_config, info["stage1_checkpoint"])
     with pytest.raises(ValueError, match="Resuming a two-stage"):
@@ -381,6 +389,7 @@ def test_native_selection_matches_strict_campaign_improvement(
     monkeypatch.setattr(TRDualEncoder, "on_validation_epoch_end", score)
     out_dir = init_run(config)
     tr_train._run_lightning(config, out_dir)
+    assert not list(out_dir.rglob("checkpoints.json"))
     checkpoint = torch.load(out_dir / "checkpoints/best.ckpt", weights_only=False)
     assert checkpoint["epoch"] == selected
     for name, value in snapshots[selected].items():
@@ -439,6 +448,8 @@ with pytest.MonkeyPatch.context() as mp:
     config.output_dir = str(root / "reloaded")
     reloaded = ns["tr_train"].predict_checkpoint(config, out_dir / "checkpoints/best.ckpt")
     if int(os.environ.get("LOCAL_RANK", "0")) == 0:
+        assert not list(out_dir.rglob("checkpoints.json"))
+        assert not (root / "reloaded/checkpoints.json").exists()
         assert len(predictions) == 3
         assert not predictions.duplicated(["query_id", "trace_id"]).any()
         pd.testing.assert_frame_equal(predictions, reloaded, rtol=1e-6, atol=1e-6)

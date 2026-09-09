@@ -6,12 +6,13 @@ import argparse
 from dataclasses import asdict
 import logging
 import os
-import warnings
 
 # Pin cuBLAS workspace BEFORE any torch import to enable deterministic GEMM
 # selection (paired with Trainer(deterministic="warn")). Set early so it is
 # present when CUDA/cuBLAS first initialize in worker libraries below.
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+
+import baselines.run_utils
 
 import lightning as L
 from rich.logging import RichHandler
@@ -102,7 +103,6 @@ def main() -> None:
         handlers=[RichHandler(rich_tracebacks=True, markup=False)],
     )
     logging.getLogger("urllib3.connectionpool").setLevel(logging.ERROR)
-    warnings.filterwarnings("ignore", message=".*barrier.*device under current context.*")
 
     parser = build_parser()
     args = parser.parse_args()

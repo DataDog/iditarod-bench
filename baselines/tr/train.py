@@ -19,7 +19,7 @@ from lightning.pytorch.callbacks import EarlyStopping, ModelCheckpoint
 
 from baselines.tr.callbacks import TRPredictionWriter
 from baselines.config import Config
-from baselines.run_utils import build_trainer, init_run, log_initial_metrics, save_checkpoint_info, save_metrics, save_predictions
+from baselines.run_utils import build_trainer, init_run, log_initial_metrics, save_metrics, save_predictions
 from baselines.tr.datamodule import CANONICAL_MAX_PAIRS_PER_QUERY, TRDataModule
 from baselines.tr.dual_encoder import TRDualEncoder
 from baselines.trace_encoder.data.factory import build_trace_dataset
@@ -212,8 +212,6 @@ def _run_lightning(
                 config, model, datamodule, out_dir, ckpt_path,
             )
         best_ckpt = "best" if ckpt_callback and ckpt_callback.best_model_path else None
-        if not two_stage:
-            save_checkpoint_info(trainer, out_dir, ckpt_callback.best_model_path if best_ckpt else None)
         return _predict(trainer, model, datamodule, prediction_writer, best_ckpt), datamodule
     finally:
         if two_stage:
@@ -306,7 +304,6 @@ def _fit_two_stage(
     score = checkpoint.best_model_score
     if not checkpoint.best_model_path or score is None or not math.isfinite(float(score)):
         raise RuntimeError(f"Projection stage never selected a finite {config.trainer.monitor!r} checkpoint")
-    save_checkpoint_info(trainer, out_dir, checkpoint.best_model_path)
     if trainer.is_global_zero:
         atomic_json_write(out_dir / "two_stage.json", {
             "resumable": False, "stage1_checkpoint": str(stage1_path),
@@ -349,13 +346,7 @@ def predict_checkpoint(config: Config, checkpoint_path: str | Path) -> pd.DataFr
     )
     prediction_writer = TRPredictionWriter(out_dir)
     trainer = build_trainer(config, [prediction_writer], enable_checkpointing=False)
-    predictions = _predict(trainer, model, datamodule, prediction_writer)
-    if trainer.is_global_zero:
-        atomic_json_write(out_dir / "checkpoints.json", {
-            "selected_checkpoint": str(checkpoint_path), "prediction_only": True,
-            "resumable": False,
-        })
-    return predictions
+    return _predict(trainer, model, datamodule, prediction_writer)
 
 
 def _validate_prediction_config(config: Config, metadata: dict) -> None:

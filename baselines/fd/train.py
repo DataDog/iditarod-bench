@@ -19,7 +19,7 @@ from baselines.fd.data.splits import fd_train_val_split
 
 from baselines.fd.data.metric_cells import build_metric_cells
 from baselines.fd.models.classifier import FDClassifier
-from baselines.run_utils import build_trainer, init_run, log_initial_metrics, save_checkpoint_info, save_metrics, save_predictions
+from baselines.run_utils import build_trainer, init_run, log_initial_metrics, save_metrics, save_predictions
 from baselines.fd.naive import majority_predict, prior_random_predict
 from iditarod.fd.data import load_fd_data
 from iditarod.fd.eval import best_f1_threshold, evaluate, print_results
@@ -224,8 +224,6 @@ def _train_and_predict(
     # Capture paths before prediction restores checkpoint callback state.
     best_path = (best_ckpt_cb.best_model_path or None) if best_ckpt_cb else None
     last_path = (best_ckpt_cb.last_model_path or None) if best_ckpt_cb else None
-
-    save_checkpoint_info(trainer, out_dir, best_path)
 
     # Read the gathered result right after each predict (the model overwrites it per predict epoch).
     val_pred = _result(model, trainer.predict(model, dataloaders=dm.val_dataloader(), ckpt_path=best_path))

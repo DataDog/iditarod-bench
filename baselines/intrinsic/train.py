@@ -18,7 +18,6 @@ from baselines.run_utils import (
     build_trainer,
     init_run,
     log_initial_metrics,
-    save_checkpoint_info,
     save_metrics,
     save_predictions,
 )
@@ -195,7 +194,6 @@ def _run_classifier(
         log_initial_metrics(model, datamodule, trainer)
     trainer.fit(model, datamodule=datamodule, ckpt_path=ckpt_path)
     best_checkpoint = "best" if checkpoint.best_model_path else None
-    save_checkpoint_info(trainer, out_dir, checkpoint.best_model_path if best_checkpoint else None)
     logger.info(
         "Predicting %s test set (ckpt_path=%s)",
         config.task,

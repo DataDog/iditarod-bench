@@ -4,22 +4,73 @@ import csv
 import functools
 import logging
 import os
+import warnings
 from dataclasses import asdict
 from datetime import timedelta
 from functools import lru_cache
 from pathlib import Path
 
+# Compilation uses the source filename without .py as the warning's module,
+# not its dotted import name. Install these before eager dependency imports.
+warnings.filterwarnings(
+    "ignore", message=r"invalid escape sequence", category=SyntaxWarning,
+    module=r"(?:.*[\\/])?(?:einops[\\/]einops|ranx[\\/]data_structures[\\/]report)$",
+)
+warnings.filterwarnings(
+    "ignore", category=FutureWarning,
+    message=(r"`isinstance\(treespec, LeafSpec\)` is deprecated, use "
+             r"`isinstance\(treespec, TreeSpec\) and treespec\.is_leaf\(\)` instead\.$"),
+    module=r"lightning\.pytorch\.utilities\._pytree$",
+)
+warnings.filterwarnings(
+    "ignore", category=UserWarning,
+    message=r"The '[^']*dataloader' does not have many workers which may be a bottleneck\.",
+    module=r"lightning\.pytorch\.trainer\.connectors\.data_connector$",
+)
+warnings.filterwarnings(
+    "ignore", category=UserWarning,
+    message=r"Trying to infer the `batch_size` from an ambiguous collection\.",
+    module=r"lightning\.pytorch\.utilities\.data$",
+)
+
+
+def _install_mps_warning_filter() -> None:
+    # Standard "once" registries reset when dependencies enter catch_warnings.
+    # Keep only these two scientific caveats visible once per full message.
+    previous = warnings.showwarning
+    if getattr(previous, "_iditarod_mps_once", False):
+        return
+    seen = set()
+    prefixes = (
+        "scatter_reduce_mps does not have a deterministic implementation",
+        "index_put_with_accumulate_mps does not have a deterministic implementation",
+    )
+
+    def showwarning(message, category, filename, lineno, file=None, line=None):
+        text = str(message)
+        if category is UserWarning and text.startswith(prefixes):
+            key = (category, text)
+            if key in seen:
+                return
+            seen.add(key)
+        previous(message, category, filename, lineno, file=file, line=line)
+
+    showwarning._iditarod_mps_once = True
+    warnings.showwarning = showwarning
+
+
+_install_mps_warning_filter()
+warnings.filterwarnings("ignore", message=".*barrier.*device under current context.*")
+
 import lightning as L
 import pandas as pd
 import yaml
-from lightning.pytorch.callbacks import ModelCheckpoint
 from lightning.pytorch.utilities.rank_zero import rank_zero_only
 from torch.distributed.fsdp.wrap import size_based_auto_wrap_policy
 from transformers import AutoConfig
 
 from baselines.config import Config, local_results_dir
 from iditarod.config import DEFAULT_DATA_ROOT
-from iditarod.io import atomic_json_write
 
 logger = logging.getLogger(__name__)
 
@@ -178,37 +229,6 @@ def save_config(config: Config, out_dir: Path, *, resumed: bool = False) -> None
     data["resumed"] = resumed
     with (out_dir / "config.yaml").open("w") as stream:
         yaml.safe_dump(data, stream, sort_keys=False)
-
-
-@rank_zero_only
-def save_checkpoint_info(
-    trainer: L.Trainer, out_dir: Path, selected: str | None
-) -> None:
-    """Persist selection before prediction restores checkpoint callback state."""
-    if not trainer.is_global_zero:
-        return
-    checkpoints = []
-    for callback in trainer.callbacks:
-        if isinstance(callback, ModelCheckpoint):
-            score = callback.best_model_score
-            checkpoints.append(
-                {
-                    "monitor": callback.monitor,
-                    "mode": callback.mode,
-                    "best_model_path": callback.best_model_path,
-                    "best_model_score": float(score) if score is not None else None,
-                    "last_model_path": callback.last_model_path,
-                }
-            )
-    atomic_json_write(
-        out_dir / "checkpoints.json",
-        {
-            "selected_checkpoint": selected,
-            "epoch": trainer.current_epoch,
-            "step": trainer.global_step,
-            "checkpoints": checkpoints,
-        },
-    )
 
 
 @rank_zero_only

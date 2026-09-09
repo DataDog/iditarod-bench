@@ -212,6 +212,18 @@ def test_task_train_predict_artifacts_and_native_checkpoint_continuation(
             },
         }
     )
+    prediction_checkpoints = []
+    native_predict = L.Trainer.predict
+
+    def record_predict(trainer, *args, **kwargs):
+        # Snapshot the native selection before predict restores callback state.
+        callback = trainer.checkpoint_callback
+        best_path, best_score = callback.best_model_path, callback.best_model_score
+        predictions = native_predict(trainer, *args, **kwargs)
+        prediction_checkpoints.append((trainer.ckpt_path, best_path, best_score))
+        return predictions
+
+    monkeypatch.setattr(L.Trainer, "predict", record_predict)
     results = module.run(config)
     out = local_results_dir(config)
     assert results
@@ -223,15 +235,25 @@ def test_task_train_predict_artifacts_and_native_checkpoint_continuation(
     history = pd.read_csv(out / "history.csv")
     assert "lr/0/0" in set(history.metric)
     assert set(history.loc[history.phase.eq("initial"), "epoch"]) == {-1}
-    selection = json.loads((out / "checkpoints.json").read_text())
-    assert selection["selected_checkpoint"].endswith("best.ckpt")
-    assert selection["checkpoints"][0]["best_model_score"] == (
-        None if monitor == "none" else 1.0
+    assert not (out / "checkpoints.json").exists()
+    selected, best_path, best_score = prediction_checkpoints[0]
+    assert selected == best_path == str(out / "checkpoints" / "best.ckpt")
+    assert best_score == (None if monitor == "none" else 1.0)
+    assert [Path(path).name for path, _, _ in prediction_checkpoints] == (
+        ["best.ckpt", "best.ckpt", "last.ckpt", "last.ckpt"]
+        if task == "fd" else ["best.ckpt"]
     )
+    prediction_checkpoints.clear()
     resumed = load_config(str(out / "config.yaml"))
     ckpt = str(out / "checkpoints" / "last.ckpt")
     resumed.trainer.max_epochs = 2
     module.run(resumed, ckpt_path=ckpt)
+    assert not (out / "checkpoints.json").exists()
+    assert prediction_checkpoints[0][0] == str(out / "checkpoints" / "best.ckpt")
+    if task == "fd":
+        assert [Path(path).name for path, _, _ in prediction_checkpoints] == [
+            "best.ckpt", "best.ckpt", "last.ckpt", "last.ckpt",
+        ]
     after = pd.read_csv(out / "history.csv")
     assert len(after) > len(history)
     epoch_rows = after.loc[
