@@ -192,6 +192,7 @@ def tiny_config(tmp_path, use_lora=False):
 
 @pytest.fixture
 def tiny_runtime(monkeypatch, tmp_path):
+    (tmp_path / "tiny/local").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
