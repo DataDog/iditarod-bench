@@ -1,0 +1,13 @@
+task: tr
+experiment_name: tr-baselines
+B: 1
+seed: 42
+
+model:
+  architecture: bm25
+
+trainer:
+  max_epochs: 0
+
+data:
+  version: "0.2.3"

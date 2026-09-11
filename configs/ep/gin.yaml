@@ -1,0 +1,48 @@
+task: ep
+experiment_name: ep-encoder-comparison-v0.3.0
+seed: 42
+
+model:
+  architecture: trace_classifier
+  loss: weighted_cross_entropy
+  args:
+    hidden_dims: []
+    dropout: 0.0
+
+trace_encoder:
+  encoder_type: graph
+  model_name: gin
+  gnn_hidden_dim: 128
+  gnn_num_layers: 4
+  gnn_output_dim: 256
+  gnn_dropout: 0.1
+  gnn_extra_args: {}
+  pooling: jk_sum
+  make_undirected: true
+  use_vn: false
+  embed_dim: 32
+  embed_features: [service, operation_name, resource_name]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+  onehot_features: [status, span_kind, type, language]
+
+trainer:
+  max_epochs: 50
+  lr: 0.001
+  batch_size: 16
+  precision: 32-true
+  optimizer: adamw
+  weight_decay: 0.01
+  devices: 1
+  monitor: val/auprc_macro
+  monitor_mode: max
+  patience: 10
+  min_delta: 0.0
+  log_every_n_steps: 50
+
+data:
+  version: 0.4.0
+  train_source: datadog
+  test_sources: [datadog, uber]
+  val_ratio: 0.15
+  dataloader_num_workers: 1

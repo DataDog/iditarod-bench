@@ -1,0 +1,55 @@
+task: ep
+experiment_name: ep-encoder-comparison-v0.3.0
+seed: 42
+
+model:
+  architecture: trace_classifier
+  loss: weighted_cross_entropy
+  args:
+    hidden_dims: []
+    dropout: 0.0
+
+trace_encoder:
+  encoder_type: set
+  model_name: deepset
+  hidden_dim: 384
+  output_dim: 128
+  dropout: 0.1
+  phi_num_layers: 4
+  rho_num_layers: 4
+  aggregation: sum
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+  # Query-side Qwen settings are inert outside TR; keeping them here makes this block identical
+  # across every task and ablation while preserving the GIN/Qwen retrieval setup.
+  max_length: 32768
+  chunking: true
+  chunk_size: 32768
+  overlap: 256
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 1
+  attn_implementation: flash_attention_2
+trainer:
+  max_epochs: 50
+  lr: 0.001
+  batch_size: 16
+  precision: 32-true
+  optimizer: adamw
+  weight_decay: 0.01
+  devices: 1
+  monitor: val/auprc_macro
+  monitor_mode: max
+  patience: 10
+  min_delta: 0.0
+  log_every_n_steps: 50
+
+data:
+  version: 0.4.0
+  train_source: datadog
+  test_sources: [datadog, uber]
+  val_ratio: 0.15
+  dataloader_num_workers: 1

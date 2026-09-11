@@ -1,0 +1,66 @@
+task: fd
+subtask: FD-1m
+experiment_name: main
+seed: 42
+model:
+  architecture: traces
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    trace_norm: layernorm
+    trace_proj_dim: 25
+    set_pool: sort
+    set_pool_top_k: 128
+    set_pool_side: upper
+    set_pool_reference: quantile_scale
+    trace_cross_cell: tail_exceedance
+    tail_exceedance_q: [0.05, 0.95]
+    tail_exceedance_side: ["<", ">"]
+    tail_exceedance_level_agg: mean
+    tail_exceedance_tau: 0.1
+    trace_chunk_size: 4
+trace_encoder:
+  encoder_type: graph
+  model_name: pace
+  gnn_hidden_dim: 128
+  gnn_output_dim: 128
+  gnn_num_layers: 3
+  gnn_dropout: 0.1
+  gnn_extra_args:
+    num_heads: 8
+    max_n: 1001
+    ff_mult: 1
+  compute_pace_struct: true
+  make_undirected: false
+  use_vn: false
+  pooling: mean
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.00001
+  batch_size: 1
+  weight_decay: 0.5
+  accumulate_grad_batches: 128
+  precision: 32-true
+  gradient_clip_val: 1.0
+  devices: 8
+  scheduler: none
+  monitor: none
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+  - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128
+  build_workers: 32

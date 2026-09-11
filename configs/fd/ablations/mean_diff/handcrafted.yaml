@@ -1,0 +1,43 @@
+task: fd
+subtask: FD-1m
+experiment_name: trace-pooling-ablation
+seed: 42
+model:
+  architecture: metric_trace
+  loss: weighted_bce
+  args:
+    hidden_dims: []
+    input_norm: true
+    metric_norm: batchnorm
+    trace_norm: batchnorm
+    trace_proj_dim: null
+    set_pool: mean
+    trace_cross_cell: reference_diff
+    trace_chunk_size: 4096
+trace_encoder:
+  encoder_type: vector
+  model_name: handcrafted
+  feature_set: soedge50
+trainer:
+  max_epochs: 100
+  optimizer: adamw
+  lr: 0.03
+  batch_size: 1024 # full batch: the objective is convex in the head, so no mini-batch noise
+  weight_decay: 0.5
+  precision: 32-true
+  devices: 1
+  scheduler: none
+  monitor: none # best = last, which full-batch convergence on a convex objective justifies
+  patience: 100
+  log_every_n_steps: 25
+data:
+  version: 0.7.0
+  channels: error_rate
+  scalars:
+    - version_error_delta
+  val_split: temporal
+  val_ratio: 0.15
+  val_temporal_weeks: 2.0
+  val_downsample_neg_rate: 0.15
+  traces_per_cell: 128 # also bounds memory: a full-set pool holds every retained trace at once
+  build_workers: 32

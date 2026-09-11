@@ -1,0 +1,31 @@
+task: tr
+experiment_name: tr-dual-encoder-zeroshot
+B: 1
+seed: 42
+
+trace_encoder:
+  encoder_type: language
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+  freeze: true
+  # 256 max length per https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2#intended-uses
+  max_length: 256
+  chunking: true
+  chunk_size: 256
+  overlap: 64
+  token_pool: mean
+  doc_pool: weighted_mean
+
+model:
+  architecture: dual_encoder
+  shared_weights: true
+  query_freeze: true
+  similarity: cosine
+
+trainer:
+  max_epochs: 0
+  batch_size: 16
+  devices: 4
+
+data:
+  version: "0.2.3"
+  dataloader_num_workers: 16

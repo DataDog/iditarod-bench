@@ -1,0 +1,73 @@
+task: tr
+experiment_name: tr-dual-encoder-finetune
+run_name_suffix: query_Qwen3-Embedding-4B_margin_ranking
+B: 1
+seed: 42
+
+trace_encoder:
+  encoder_type: graph
+  model_name: san
+  gnn_hidden_dim: 128
+  gnn_output_dim: 128
+  gnn_num_layers: 10            # paper ZINC optimized default
+  gnn_dropout: 0.0              # paper ZINC optimized default
+  gnn_extra_args:
+    num_heads: 8                # head_dim = hidden_dim / num_heads = 16
+    lap_eig_k: 10               # paper ZINC optimized (m=10 eigenvectors)
+    lpe_layers: 2               # paper ZINC optimized
+    lpe_dim: 8                  # paper ZINC optimized
+    lpe_heads: 4                # paper ZINC optimized
+    gamma: 1.0e-5               # paper ZINC optimized: strong real-edge bias
+  lap_eig_k: 10                 # builder-side: must match encoder's lap_eig_k
+  make_undirected: true
+  use_vn: false
+  pooling: sum
+  embed_features: [service, operation_name, resource_name]
+  embed_dim: 32
+  onehot_features: [status, span_kind, type, language]
+  numerical_features: [duration, start_time]
+  numerical_normalization: [log1p, graph_minmax]
+  # Query-side chunking for the frozen Qwen3-Embedding-4B encoder.
+  max_length: 32768
+  chunking: true
+  chunk_size: 32768
+  overlap: 256
+  token_pool: last
+  doc_pool: weighted_mean
+  max_forward_batch: 1
+  attn_implementation: flash_attention_2
+
+model:
+  architecture: dual_encoder
+  shared_weights: false
+  query_model_name: Qwen/Qwen3-Embedding-4B
+  query_freeze: true
+  similarity: cosine
+  loss: margin_ranking
+  margin: 1.0
+  args:
+    hidden_dims: [2560]         # Qwen3-Embedding-4B output dim
+    projection_activation: none
+    projection_dropout: 0.0
+
+trainer:
+  max_epochs: 50
+  lr: 0.0007                    # paper ZINC optimized default
+  batch_size: 8
+  accumulate_grad_batches: 4    # effective batch = 32
+  precision: "bf16-mixed"
+  sync_batchnorm: true
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: linear_warmup_linear
+  warmup_steps: 1000
+  devices: 1
+  patience: 10
+  monitor: "val/all/ndcg_10"
+  monitor_mode: max
+
+data:
+  version: "0.2.3"
+  val_ratio: 0.15
+  dataloader_num_workers: 16
+  max_pairs_per_query: 200

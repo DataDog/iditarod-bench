@@ -1,0 +1,13 @@
+task: fd
+subtask: FD-5m
+experiment_name: main
+seed: 42
+model:
+  architecture: logreg
+  args:
+    features:
+    - cells_error_rate
+    - version_error_delta
+data:
+  version: 0.7.0
+  val_ratio: 0.15
