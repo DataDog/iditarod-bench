@@ -96,10 +96,10 @@ class DataConfig:
     # TR
     slate_length: int | None = field(default=200, metadata={"help": "Max traces per query in listwise dataset (None = no limit)"})
     max_pairs_per_query: int | None = field(default=None, metadata={"help": "Max pairwise triplets per query in pairwise dataset (None = all pairs)"})
-    # FD — metric-cell windowing
-    n_pre: int | None = field(default=None, metadata={"help": "FD: cap the pre-deploy window to its last N metric buckets (None = full W_pre)"})
-    channels: str = field(default="all", metadata={"help": "FD metric: channel subset fed to the encoder — all | hits_errors | error_rate"})
-    scalars: list[str] = field(default_factory=list, metadata={"help": "FD metric: scalar engineered features concatenated at the head — version_error_delta | pre_error_rate"})
+    # FD — time-series-cell windowing
+    n_pre: int | None = field(default=None, metadata={"help": "FD: cap the pre-deploy window to its last N time-series buckets (None = full W_pre)"})
+    channels: str = field(default="all", metadata={"help": "FD time series: channel subset fed to the encoder — all | hits_errors | error_rate"})
+    scalars: list[str] = field(default_factory=list, metadata={"help": "FD time series: scalar engineered features concatenated at the head — version_error_delta | pre_error_rate"})
     # FD — trace-modality sampling
     traces_per_cell: int | None = field(default=None, metadata={"help": "FD traces: cap traces sampled per version-contrast cell (None = all; only set if cost requires it)"})
     build_workers: int = field(default=0, metadata={"help": "Parallel processes for the cache build"})
@@ -409,7 +409,7 @@ class TraceEncoderConfig:
 class ModelConfig:
     architecture: Literal[
         "random", "bm25", "dual_encoder",
-        "majority", "prior_random", "version_error_delta", "pre_error_rate", "lightgbm", "logreg", "metric_mlp", "traces", "metric_trace",
+        "majority", "prior_random", "version_error_delta", "pre_error_rate", "lightgbm", "logreg", "time_series_mlp", "traces", "trace_time_series",
         "stratified_random", "max_duration", "num_spans", "num_errors", "trace_classifier",
     ] = field(
         default="dual_encoder", metadata={"help": "Model architecture or baseline"},
@@ -574,7 +574,7 @@ class Config:
         changed default cannot silently reuse a name. Fixed-shape widths stay in config.yaml."""
         arch = self.model.architecture
         parts = [self.subtask, arch]
-        if arch in ("metric_trace", "traces"):
+        if arch in ("trace_time_series", "traces"):
             parts += self._fd_trace_parts()
         if self.run_name_suffix:
             parts.append(self.run_name_suffix)

@@ -97,7 +97,7 @@ def populate(root, task, service):
         write(
             root,
             task,
-            ("FD-30s", "metrics", "metrics.parquet"),
+            ("FD-30s", "time_series", "time_series.parquet"),
             pd.DataFrame({"unused": []}),
         )
         for row in labels.itertuples():

@@ -6,8 +6,8 @@ import sys
 import numpy as np
 import pytest
 
-from baselines.fd.data.metric_cells import (
-    MetricCells,
+from baselines.fd.data.time_series_cells import (
+    TimeSeriesCells,
     apply_channels,
     pre_error_rate,
     version_error_delta,
@@ -29,7 +29,7 @@ def _cells():
     post = pre.copy()
     new = pre.copy()
     new[:, 1, :] = labels[:, None] * 8
-    return MetricCells(
+    return TimeSeriesCells(
         instance_ids=[f"deployment-{i}" for i in range(16)],
         baseline_pre=pre,
         baseline_post=post,
@@ -41,7 +41,7 @@ def _cells():
     )
 
 
-def test_metric_features_keep_cell_channel_and_scalar_order():
+def test_time_series_features_keep_cell_channel_and_scalar_order():
     cells = _cells()
     features = _features(cells, ["cells", "version_error_delta", "pre_error_rate"])
     expected = np.concatenate(
@@ -68,7 +68,7 @@ def test_metric_features_keep_cell_channel_and_scalar_order():
         (version_error_delta_predict, version_error_delta),
     ],
 )
-def test_metric_heuristics_preserve_ids_and_scores(predict, score):
+def test_time_series_heuristics_preserve_ids_and_scores(predict, score):
     cells = _cells()
     predictions = predict(cells)
     assert predictions.instance_id.tolist() == cells.instance_ids
@@ -82,7 +82,7 @@ def test_metric_heuristics_preserve_ids_and_scores(predict, score):
         (logreg_predict, {"C_grid": [0.1, 1.0]}),
     ],
 )
-def test_classical_metric_predictors_fit_validate_and_preserve_ids(predict, params):
+def test_classical_time_series_predictors_fit_validate_and_preserve_ids(predict, params):
     cells = _cells()
     predictions = predict(
         cells,
@@ -101,7 +101,7 @@ def test_classical_metric_predictors_fit_validate_and_preserve_ids(predict, para
 
 
 @pytest.mark.parametrize("error_type", ["ModuleNotFoundError", "OSError"])
-def test_fd_import_and_other_metric_predictions_without_lightgbm(error_type, tmp_path):
+def test_fd_import_and_other_time_series_predictions_without_lightgbm(error_type, tmp_path):
     root = Path(__file__).resolve().parents[3]
     script = """
 import builtins
@@ -124,14 +124,14 @@ socket.socket.connect = no_network
 
 import baselines.fd.train
 fixtures = runpy.run_path(sys.argv[1])
-fixtures['test_metric_features_keep_cell_channel_and_scalar_order']()
+fixtures['test_time_series_features_keep_cell_channel_and_scalar_order']()
 for predict, score in [
     ('pre_error_rate_predict', 'pre_error_rate'),
     ('version_error_delta_predict', 'version_error_delta'),
 ]:
-    fixtures['test_metric_heuristics_preserve_ids_and_scores'](
+    fixtures['test_time_series_heuristics_preserve_ids_and_scores'](
         fixtures[predict], fixtures[score])
-fixtures['test_classical_metric_predictors_fit_validate_and_preserve_ids'](
+fixtures['test_classical_time_series_predictors_fit_validate_and_preserve_ids'](
     fixtures['logreg_predict'], {'C_grid': [0.1, 1.0]})
 assert attempts == []
 assert 'lightgbm' not in sys.modules

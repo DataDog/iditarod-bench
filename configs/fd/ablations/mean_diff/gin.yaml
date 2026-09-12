@@ -3,14 +3,14 @@ subtask: FD-1m
 experiment_name: trace-pooling-ablation
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
+    time_series_norm: standard # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
     # samples and its running stats are unusable, which costs ~0.10 auprc on
-    # the metric branch alone. A fixed train scaler is batch-independent.
+    # the time-series branch alone. A fixed train scaler is batch-independent.
     trace_norm: batchnorm
     trace_proj_dim: 25 # 25 x 2 contrast cells = 50 emitted columns, the handcrafted width, so the
     # comparison is not confounded by a 10x wider block (256 x 2 unprojected)

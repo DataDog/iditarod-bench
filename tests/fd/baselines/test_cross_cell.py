@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 import torch
 
-from baselines.fd.models.cross_cell.factory import build_metric_cross_cell, build_trace_cross_cell
+from baselines.fd.models.cross_cell.factory import build_time_series_cross_cell, build_trace_cross_cell
 from baselines.fd.models.set_pool.sort import SortPool
 from tests.fd.baselines._tail_exceedance_oracle import baseline_relative
 
@@ -209,13 +209,13 @@ def test_concat_output_dim_and_order_match_a_plain_cat():
 def test_unknown_cross_cell_names_fail_loudly():
     with pytest.raises(ValueError, match="Unknown trace_cross_cell"):
         build_trace_cross_cell("nope", CELLS)
-    with pytest.raises(ValueError, match="Unknown metric_cross_cell"):
-        build_metric_cross_cell("tail_exceedance", CELLS)  # trace-only option, not on the metric registry
+    with pytest.raises(ValueError, match="Unknown time_series_cross_cell"):
+        build_time_series_cross_cell("tail_exceedance", CELLS)  # trace-only option, not on the time-series registry
 
 
-def test_metric_concat_version_error_delta_requires_its_scalar():
+def test_time_series_concat_version_error_delta_requires_its_scalar():
     with pytest.raises(ValueError, match="version_error_delta"):
-        build_metric_cross_cell("concat_version_error_delta", CELLS, scalar_names=("something_else",))
+        build_time_series_cross_cell("concat_version_error_delta", CELLS, scalar_names=("something_else",))
 
 
 def test_tail_exceedance_rejects_a_q_outside_the_unit_interval():

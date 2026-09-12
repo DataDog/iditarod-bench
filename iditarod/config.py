@@ -39,7 +39,7 @@ NUM_LABELS = 4  # Labels {0, 1, 2, 3} at B=1, one atomic relaxation per label.
 FD_SUBTASKS = {"FD-30s": 30, "FD-1m": 60, "FD-5m": 300, "FD-10m": 600}
 FD_W_PRE_SECONDS = 1 * 3600
 FD_LABELS_DIR = LABELS_DIR
-FD_METRICS_DIR = "metrics"
+FD_TIME_SERIES_DIR = "time_series"
 FD_TRACES_DIR = TRACES_DIR
-FD_METRICS_INTERVAL = 10  # APM stats bucket size in seconds.
-FD_METRIC_NAMES = ["hits", "errors", "duration_p50", "duration_p95", "duration_p99"]
+FD_TIME_SERIES_INTERVAL_SECONDS = 10  # APM stats bucket size in seconds.
+FD_VARIATE_NAMES = ["hits", "errors", "duration_p50", "duration_p95", "duration_p99"]

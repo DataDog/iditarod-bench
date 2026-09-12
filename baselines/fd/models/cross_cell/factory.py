@@ -3,7 +3,7 @@ from baselines.fd.models.cross_cell.concat import ConcatCrossCell, ConcatVersion
 from baselines.fd.models.cross_cell.reference_diff import ReferenceDiffCrossCell
 from baselines.fd.models.cross_cell.tail_exceedance import TailExceedanceCrossCell
 
-# Two registries, not one: the metric variant reads a scalar block that has no trace-side meaning,
+# Two registries, not one: the time-series variant reads a scalar block that has no trace-side meaning,
 # and tail_exceedance reads a trace-side sort-pool layout.
 TRACE_CROSS_CELLS: dict[str, type[CrossCell]] = {
     "concat": ConcatCrossCell,
@@ -11,7 +11,7 @@ TRACE_CROSS_CELLS: dict[str, type[CrossCell]] = {
     "tail_exceedance": TailExceedanceCrossCell,
 }
 
-METRIC_CROSS_CELLS: dict[str, type[CrossCell]] = {
+TIME_SERIES_CROSS_CELLS: dict[str, type[CrossCell]] = {
     "concat": ConcatCrossCell,
     "concat_version_error_delta": ConcatVersionErrorDelta,
 }
@@ -31,9 +31,9 @@ __all__ = [
     "ReferenceDiffCrossCell",
     "TailExceedanceCrossCell",
     "TRACE_CROSS_CELLS",
-    "METRIC_CROSS_CELLS",
+    "TIME_SERIES_CROSS_CELLS",
     "build_trace_cross_cell",
-    "build_metric_cross_cell",
+    "build_time_series_cross_cell",
 ]
 
 
@@ -42,9 +42,9 @@ def build_trace_cross_cell(name: str, cells: tuple[str, ...], **kwargs) -> Cross
     return _build(TRACE_CROSS_CELLS, "trace_cross_cell", name, cells, **kwargs)
 
 
-def build_metric_cross_cell(name: str, cells: tuple[str, ...], **kwargs) -> CrossCell:
-    """Build the metric-side cross-cell aggregation by registry name."""
-    return _build(METRIC_CROSS_CELLS, "metric_cross_cell", name, cells, **kwargs)
+def build_time_series_cross_cell(name: str, cells: tuple[str, ...], **kwargs) -> CrossCell:
+    """Build the time-series-side cross-cell aggregation by registry name."""
+    return _build(TIME_SERIES_CROSS_CELLS, "time_series_cross_cell", name, cells, **kwargs)
 
 
 def _build(registry: dict, field: str, name: str, cells: tuple[str, ...], **kwargs) -> CrossCell:

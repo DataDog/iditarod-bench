@@ -9,10 +9,10 @@ from torch.utils.data import DataLoader
 
 from baselines.fd.data.batching import index_loader, subsample
 from baselines.fd.data.splits import CELLS, DEFAULT_SPLIT_SEED, active_cells, fd_train_val_split
-from baselines.fd.data.metric_cells import (
-    MetricCells,
+from baselines.fd.data.time_series_cells import (
+    TimeSeriesCells,
     apply_channels,
-    build_metric_cells,
+    build_time_series_cells,
     build_scalar_features,
 )
 from iditarod.fd.data import load_fd_data
@@ -23,7 +23,7 @@ _CELL_COL = {name: j for j, name in enumerate(CELLS)}
 class _CellTensors:
     """Holds the per-cell tensors for one split. ``collate`` slices a batch by index."""
 
-    def __init__(self, cells: MetricCells, cell_names: tuple[str, ...], scalars: np.ndarray):
+    def __init__(self, cells: TimeSeriesCells, cell_names: tuple[str, ...], scalars: np.ndarray):
         self.instance_ids = cells.instance_ids
         self.labels = torch.tensor(cells.labels, dtype=torch.float32)
         self.scalars = torch.tensor(scalars, dtype=torch.float32)  # (N, n_scalars)
@@ -61,9 +61,9 @@ class _CellTensors:
         }
 
 
-class FDMetricDataModule(L.LightningDataModule):
-    """Metric side of ``FDDataModule``, not an entry point on its own.
-    Builds the canary metric cells per split and serves them as batched tensors."""
+class FDTimeSeriesDataModule(L.LightningDataModule):
+    """Time-series side of ``FDDataModule``, not an entry point on its own.
+    Builds the canary time-series cells per split and serves them as batched tensors."""
 
     split_seed: ClassVar[int] = DEFAULT_SPLIT_SEED
 
@@ -128,15 +128,15 @@ class FDMetricDataModule(L.LightningDataModule):
         test_labels = data["test_labels"]
         if self.data_fraction < 1.0:
             train_labels = subsample(train_labels, self.data_fraction)
-            val_labels = subsample(val_labels, self.data_fraction)  # val too, so the metric and trace splits stay aligned 1:1
+            val_labels = subsample(val_labels, self.data_fraction)  # val too, so the time-series and trace splits stay aligned 1:1
         if self.test_data_fraction < 1.0:
             test_labels = subsample(test_labels, self.test_data_fraction)
 
-        metrics = data["metrics"]
+        time_series = data["time_series"]
         cn = self.cells_used
 
         def cells_for(labels):
-            raw = build_metric_cells(labels, metrics, self.subtask, self.n_pre)
+            raw = build_time_series_cells(labels, time_series, self.subtask, self.n_pre)
             scalars = build_scalar_features(raw, self.scalar_names)  # on full channels, before projection
             return _CellTensors(apply_channels(raw, self.channels), cn, scalars)
 

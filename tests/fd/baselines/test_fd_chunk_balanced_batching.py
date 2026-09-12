@@ -14,18 +14,18 @@ from baselines.trace_encoder.data.batching import DistributedLoadBalancedSampler
 from baselines.trace_encoder.data.language import LanguageTraceDataset
 
 
-def test_fd_metric_trace_loader_uses_chunk_balanced_sampler() -> None:
+def test_fd_trace_time_series_loader_uses_chunk_balanced_sampler() -> None:
     split = _trace_split()
     datamodule = FDDataModule(
         subtask="FD-10m",
-        modality="metric_trace",
+        modality="trace_time_series",
         trace_encoder_cfg=_language_config("chunk_balanced"),
         seed=13,
         batch_size=2,
     )
     datamodule.trace_dm.ds = _language_dataset()
     datamodule.trace_dm.train_set = split
-    datamodule.metric_dm.train_set = _MetricSet(len(split))
+    datamodule.time_series_dm.train_set = _TimeSeriesSet(len(split))
 
     loader = datamodule.train_dataloader()
 
@@ -34,11 +34,11 @@ def test_fd_metric_trace_loader_uses_chunk_balanced_sampler() -> None:
     assert loader.sampler.loads == (8.0, 7.0, 2.0, 1.0)
 
 
-def test_fd_metric_trace_eval_loaders_use_deterministic_chunk_balancing() -> None:
+def test_fd_trace_time_series_eval_loaders_use_deterministic_chunk_balancing() -> None:
     split = _trace_split()
     datamodule = FDDataModule(
         subtask="FD-10m",
-        modality="metric_trace",
+        modality="trace_time_series",
         trace_encoder_cfg=_language_config("chunk_balanced"),
         seed=13,
         batch_size=2,
@@ -46,8 +46,8 @@ def test_fd_metric_trace_eval_loaders_use_deterministic_chunk_balancing() -> Non
     datamodule.trace_dm.ds = _language_dataset()
     datamodule.trace_dm.val_set = split
     datamodule.trace_dm.test_set = split
-    datamodule.metric_dm.val_set = _MetricSet(len(split))
-    datamodule.metric_dm.test_set = _MetricSet(len(split))
+    datamodule.time_series_dm.val_set = _TimeSeriesSet(len(split))
+    datamodule.time_series_dm.test_set = _TimeSeriesSet(len(split))
 
     for loader in (datamodule.val_dataloader(), datamodule.predict_dataloader()):
         assert isinstance(loader.sampler, DistributedLoadBalancedSampler)
@@ -186,7 +186,7 @@ def _trace_split() -> _TraceSplit:
     )
 
 
-class _MetricSet:
+class _TimeSeriesSet:
     def __init__(self, size: int) -> None:
         self.size = size
 

@@ -1,4 +1,4 @@
-# IDITAROD
+# Iditarod
 
 <p align="center">
   <a href="https://www.python.org/downloads/">
@@ -69,7 +69,7 @@ ErrorPattern/v0.4.0/<source>/
     └── traces.parquet
 ```
 
-`<source>` is `datadog` or `uber`. Labels are available directly through pandas:
+`<source>` is `datadog` or `uber`. All files in this tree can be read directly from the public bucket. For example:
 
 ```python
 import pandas as pd
@@ -113,7 +113,7 @@ LatencyBottleneck/v0.2.2/<source>/
     └── traces.parquet
 ```
 
-`<source>` is `datadog` or `uber`. Labels are available directly through pandas:
+`<source>` is `datadog` or `uber`. All files in this tree can be read directly from the public bucket. For example:
 
 ```python
 import pandas as pd
@@ -163,7 +163,7 @@ TraceRetrieval/v0.2.3/
         └── test.parquet
 ```
 
-Queries are available directly through pandas:
+All files in this tree can be read directly from the public bucket. For example:
 
 ```python
 import pandas as pd
@@ -194,7 +194,7 @@ uv run bash scripts/run_tr.sh --B 1 --dry-run
 
 ## FD: Faulty Deployment
 
-Predicts faulty deployments from metrics and trace bags for baseline pre-deployment, baseline post-deployment and new-version post-deployment, using one selected observation window.
+Predicts faulty deployments from time series and trace bags for baseline pre-deployment, baseline post-deployment and new-version post-deployment, using one selected observation window.
 
 ### Load dataset
 
@@ -203,13 +203,13 @@ FaultyDeployment/v0.7.0/<subtask>/
 ├── labels/
 │   ├── train.parquet
 │   └── test.parquet
-├── metrics/
-│   └── metrics.parquet
+├── time_series/
+│   └── time_series.parquet
 └── traces/
     └── <instance_id>.parquet
 ```
 
-`<subtask>` is `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. Labels are available directly through pandas:
+`<subtask>` is `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. All files in this tree can be read directly from the public bucket. For example:
 
 ```python
 import pandas as pd
@@ -220,7 +220,7 @@ labels = pd.read_parquet(
 print(labels.head())
 ```
 
-The loader reads labels and metrics, with traces loaded per instance:
+The loader reads labels and time series, with traces loaded per instance:
 
 ```python
 from iditarod.fd.data import load_fd_data, load_instance_traces
@@ -234,7 +234,7 @@ spans = load_instance_traces(
 
 ### Run baselines
 
-Recipes in `configs/fd/` are grouped into `metric_only`, `trace_only`, `metric_trace` and `ablations`. `--subtask` selects the FD window.
+Recipes in `configs/fd/` are grouped into `time_series_only`, `trace_only`, `trace_time_series` and `ablations`. `--subtask` selects the FD window.
 
 ```bash
 uv run python -m baselines train --config configs/fd/trace_only/gin.yaml --seed 13 --subtask FD-30s

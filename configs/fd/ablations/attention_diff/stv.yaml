@@ -3,12 +3,12 @@ subtask: FD-1m
 experiment_name: trace-pooling-ablation
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard
+    time_series_norm: standard
     trace_norm: batchnorm
     trace_proj_dim: 25
     set_pool: attention

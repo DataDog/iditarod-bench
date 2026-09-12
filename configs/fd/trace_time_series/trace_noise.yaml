@@ -8,12 +8,12 @@ seed: 42
 # real encoder's does. NOTE it is therefore not information-free: the pooled statistic still varies
 # with bag size, measured as a 2.1x swing in block norm between 4 and 128 traces per cell.
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: batchnorm
+    time_series_norm: batchnorm
     trace_norm: batchnorm
     trace_proj_dim: null       # noise_dim already sets the width, so no projector is needed
     set_pool: sort

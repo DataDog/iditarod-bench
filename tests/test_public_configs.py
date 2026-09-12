@@ -55,16 +55,18 @@ def test_flat_recipe_tree_retains_controls_and_pooling_ablations():
         for p in (ROOT / "configs/tr").iterdir()
         if p.is_dir() and any(p.glob("*.yaml"))
     } == {"zeroshot", "probing", "finetune"}
-    assert {p.stem for p in (ROOT / "configs/fd/metric_only").glob("*.yaml")} == {
+    assert {p.stem for p in (ROOT / "configs/fd/time_series_only").glob("*.yaml")} == {
         "pre_error_rate",
         "version_error_delta",
         "lightgbm",
         "logreg",
-        "metric_mlp",
+        "time_series_mlp",
         "majority",
         "prior_random",
     }
-    for family in ("metric_trace", "trace_only"):
+    assert not (ROOT / "configs/fd/metric_only").exists()
+    assert not (ROOT / "configs/fd/metric_trace").exists()
+    for family in ("trace_time_series", "trace_only"):
         names = {p.stem for p in (ROOT / "configs/fd" / family).glob("*.yaml")}
         assert {
             "handcrafted",

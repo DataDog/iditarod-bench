@@ -23,4 +23,4 @@ class CrossCell(nn.Module, ABC):
         extras: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """Absent cells contribute zeros. ``device`` is explicit because an all-empty batch leaves
-        no tensor to infer it from. ``extras`` carries the data-layer scalar block, metric side only."""
+        no tensor to infer it from. ``extras`` carries the data-layer scalar block, time-series side only."""

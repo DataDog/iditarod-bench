@@ -50,27 +50,27 @@ def _batch(modality):
     m_cells = {c: {"target": torch.randn(N, 4), "present": torch.ones(N)} for c in CELLS}
     t_cells = {"baseline_pre": _tcell([9, 7, 8]), "baseline_post": _tcell([3, 2, 4]),
                "new_post": _tcell([2, 3, 0])}
-    if modality == "metric":
+    if modality == "time_series":
         return {"labels": torch.zeros(N), "scalars": torch.randn(N, 1), "cells": m_cells}
     if modality == "trace":
         return {"labels": torch.zeros(N), "cells": t_cells}
     return {"labels": torch.zeros(N), "scalars": torch.randn(N, 1),
-            "metric_cells": m_cells, "trace_cells": t_cells}
+            "time_series_cells": m_cells, "trace_cells": t_cells}
 
 
-@pytest.mark.parametrize("modality,expected", [("metric", 13), ("trace", 18), ("metric_trace", 31)])
+@pytest.mark.parametrize("modality,expected", [("time_series", 13), ("trace", 18), ("trace_time_series", 31)])
 def test_head_width_follows_the_modality(modality, expected):
-    """13 = 12 metric + 1 scalar, 18 = tail_exceedance over 9 dims x 2 contrast cells, 31 = both."""
+    """13 = 12 time-series + 1 scalar, 18 = tail_exceedance over 9 dims x 2 cells, 31 = both."""
     assert _head_in(_model(modality)) == expected
 
 
-def test_metric_modality_builds_no_trace_encoder():
-    """A metric-only run must not attach a trace store or instantiate an encoder it will never call."""
-    m = _model("metric")
+def test_time_series_modality_builds_no_trace_encoder():
+    """A time-series-only run must not attach a trace store or instantiate an unused encoder."""
+    m = _model("time_series")
     assert m.trace is None
 
 
-@pytest.mark.parametrize("modality", ["metric", "trace", "metric_trace"])
+@pytest.mark.parametrize("modality", ["time_series", "trace", "trace_time_series"])
 def test_forward_runs_and_backward_reaches_every_trainable_param(modality):
     m = _model(modality)
     m.train()
@@ -149,8 +149,8 @@ def test_reference_diff_full_trace_path_zeros_every_block_when_the_reference_is_
 
 def test_fixed_block_noise_is_stable_across_passes():
     """The control is a fixed nuisance feature, not fresh prediction noise on every forward."""
-    m = _model("metric_trace", trace_block_noise=True)
-    batch = _batch("metric_trace")
+    m = _model("trace_time_series", trace_block_noise=True)
+    batch = _batch("trace_time_series")
     batch["instance_ids"] = [f"i{k}" for k in range(N)]
 
     first = m.trace(batch)
@@ -160,8 +160,8 @@ def test_fixed_block_noise_is_stable_across_passes():
 
 
 def test_fixed_block_noise_differs_between_instances():
-    m = _model("metric_trace", trace_block_noise=True)
-    batch = _batch("metric_trace")
+    m = _model("trace_time_series", trace_block_noise=True)
+    batch = _batch("trace_time_series")
     batch["instance_ids"] = [f"i{k}" for k in range(N)]
 
     block = m.trace(batch)
@@ -170,9 +170,9 @@ def test_fixed_block_noise_differs_between_instances():
 
 
 def test_fixed_block_noise_backward_keeps_trainable_parameters_ddp_safe():
-    m = _model("metric_trace", trace_block_noise=True)
+    m = _model("trace_time_series", trace_block_noise=True)
     m.train()
-    batch = _batch("metric_trace")
+    batch = _batch("trace_time_series")
     batch["instance_ids"] = [f"i{k}" for k in range(N)]
 
     m(batch).sum().backward()
@@ -183,7 +183,7 @@ def test_fixed_block_noise_backward_keeps_trainable_parameters_ddp_safe():
 
 def test_trace_branch_l2_matches_explicit_objective_on_l1_scope():
     model = _model(
-        "metric_trace",
+        "trace_time_series",
         trace_branch_l2=0.25,
         trace_proj_dim=4,
         tail_exceedance_tau=1.0,
@@ -205,9 +205,9 @@ def test_trace_branch_l2_matches_explicit_objective_on_l1_scope():
     )
 
 
-def test_trace_branch_l2_gradient_spares_metric_columns_and_biases():
+def test_trace_branch_l2_gradient_spares_time_series_columns_and_biases():
     model = _model(
-        "metric_trace",
+        "trace_time_series",
         trace_branch_l2=0.25,
         trace_proj_dim=4,
         tail_exceedance_tau=1.0,
@@ -232,7 +232,7 @@ def test_trace_branch_l2_gradient_spares_metric_columns_and_biases():
 
 
 def test_trace_branch_l2_zero_is_exactly_inert():
-    model = _model("metric_trace", trace_branch_l2=0.0)
+    model = _model("trace_time_series", trace_branch_l2=0.0)
 
     assert model._trace_branch_l2_penalty().item() == 0.0
 
@@ -240,17 +240,17 @@ def test_trace_branch_l2_zero_is_exactly_inert():
 @pytest.mark.parametrize("name", ["trace_branch_l1", "trace_branch_l2"])
 def test_trace_branch_penalties_must_be_non_negative(name):
     with pytest.raises(ValueError, match="must be non-negative"):
-        _model("metric_trace", **{name: -0.1})
+        _model("trace_time_series", **{name: -0.1})
 
 
 def test_trace_branch_l1_and_l2_are_mutually_exclusive():
     with pytest.raises(ValueError, match="cannot both be positive"):
-        _model("metric_trace", trace_branch_l1=0.1, trace_branch_l2=0.1)
+        _model("trace_time_series", trace_branch_l1=0.1, trace_branch_l2=0.1)
 
 
 def test_trace_branch_l2_requires_trace_modality():
     with pytest.raises(ValueError, match="requires a trace modality"):
-        _model("metric", trace_branch_l2=0.1)
+        _model("time_series", trace_branch_l2=0.1)
 
 
 def test_unknown_modality_fails_loudly():
@@ -258,7 +258,7 @@ def test_unknown_modality_fails_loudly():
         FDClassifier(trace_encoder=CFG.__dict__, cache_dir="", modality="both", cells=CELLS)
 
 
-@pytest.mark.parametrize("modality", ["trace", "metric_trace"])
+@pytest.mark.parametrize("modality", ["trace", "trace_time_series"])
 def test_tail_exceedance_tau_reaches_the_cross_cell(modality):
     """The knob is config-level, so a plumbing gap would silently run the whole campaign at tau=0
     while the run name claims otherwise."""
@@ -269,13 +269,13 @@ def test_tail_exceedance_tau_reaches_the_cross_cell(modality):
 def test_tail_exceedance_tau_does_not_move_the_logits():
     """Same straight-through guarantee as the operator test, but through the full model path."""
     torch.manual_seed(0)
-    hard = _model("metric_trace")
+    hard = _model("trace_time_series")
     torch.manual_seed(0)
-    ste = _model("metric_trace", tail_exceedance_tau=1.0)
+    ste = _model("trace_time_series", tail_exceedance_tau=1.0)
     ste.load_state_dict(hard.state_dict())
     ste.trace._encode_chunk = hard.trace._encode_chunk = lambda ids: torch.arange(
         len(ids) * 9, dtype=torch.float32).reshape(len(ids), 9) % 7
-    batch = _batch("metric_trace")
+    batch = _batch("trace_time_series")
     hard.eval(), ste.eval()
     with torch.no_grad():
         torch.testing.assert_close(ste(batch), hard(batch), rtol=0, atol=0)
@@ -287,18 +287,18 @@ def test_a_trainable_module_in_front_of_a_hard_indicator_is_refused():
     weight decay drifts it. Raising beats the old silent freeze, which swapped in a random-projection
     model that still looked trained, and which did not cover the encoder anyway."""
     with pytest.raises(ValueError, match="every module in front of it"):
-        _model("metric_trace", trace_proj_dim=4, tail_exceedance_tau=0.0)
+        _model("trace_time_series", trace_proj_dim=4, tail_exceedance_tau=0.0)
 
 
 def test_the_same_module_is_trainable_once_the_straight_through_path_is_live():
-    m = _model("metric_trace", trace_proj_dim=4, tail_exceedance_tau=1.0)
+    m = _model("trace_time_series", trace_proj_dim=4, tail_exceedance_tau=1.0)
     assert m.trace.trace_proj is not None
     assert all(p.requires_grad for p in m.trace.trace_proj.parameters())
 
 
 def test_the_projector_runs_per_trace_so_the_pool_is_built_at_the_projected_width():
     """Projecting after the pool would scramble a structured layout and would not shrink the pool."""
-    m = _model("metric_trace", trace_proj_dim=4, tail_exceedance_tau=1.0)
+    m = _model("trace_time_series", trace_proj_dim=4, tail_exceedance_tau=1.0)
     assert m.trace.trace_dim == 4
     assert set(m.trace.per_cell_dims.values()) == {TOP_K * 4 + 1 + 4}
     assert m.trace.cross_cell.output_dim(m.trace.per_cell_dims) == 4 * 2
@@ -320,7 +320,7 @@ def test_top_k_is_derived_from_the_largest_train_bag_and_flags_a_larger_test_bag
     # before the cross-cell is constructed, and the cross-cell refuses to exist without one.
     m = FDClassifier(
         trace_encoder=CFG.__dict__, cache_dir="/tmp/x", cells=CELLS, hidden_dims=[],
-        modality="metric_trace", feature_dim=12, n_scalars=1, trace_cross_cell="tail_exceedance",
+        modality="trace_time_series", feature_dim=12, n_scalars=1, trace_cross_cell="tail_exceedance",
         tail_exceedance_q=0.95, set_pool="sort", set_pool_top_k=None)
     split = lambda sizes: SimpleNamespace(cell_tids=[{f"c{i}": ["t"] * n for i, n in enumerate(row)}
                                                      for row in sizes])

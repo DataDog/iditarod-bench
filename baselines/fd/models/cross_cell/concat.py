@@ -47,7 +47,7 @@ class ConcatVersionErrorDelta(ConcatCrossCell):
         super().__init__(cells)
         if VERSION_ERROR_DELTA not in scalar_names:
             raise ValueError(
-                f"metric_cross_cell={_VED_OPTION!r} needs {VERSION_ERROR_DELTA!r} in data.scalars, "
+                f"time_series_cross_cell={_VED_OPTION!r} needs {VERSION_ERROR_DELTA!r} in data.scalars, "
                 f"got {list(scalar_names)}"
             )
         self.scalar_names = tuple(scalar_names)
@@ -60,5 +60,5 @@ class ConcatVersionErrorDelta(ConcatCrossCell):
         extras: torch.Tensor | None = None,
     ) -> torch.Tensor:
         if extras is None:
-            raise ValueError(f"metric_cross_cell={_VED_OPTION!r} requires the scalar block, got extras=None")
+            raise ValueError(f"time_series_cross_cell={_VED_OPTION!r} requires the scalar block, got extras=None")
         return super().forward(cell_vectors, n, device, extras)

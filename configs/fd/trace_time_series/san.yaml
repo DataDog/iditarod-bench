@@ -3,12 +3,12 @@ subtask: FD-1m
 experiment_name: main
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard
+    time_series_norm: standard
     trace_norm: layernorm
     trace_proj_dim: 25
     set_pool: sort
@@ -20,24 +20,26 @@ model:
     tail_exceedance_side: ["<", ">"]
     tail_exceedance_level_agg: mean
     tail_exceedance_tau: 0.1
-    trace_chunk_size: 4
+    trace_chunk_size: 8
 trace_encoder:
   encoder_type: graph
-  model_name: graphormer
-  gnn_hidden_dim: 768
-  gnn_output_dim: 768
-  gnn_num_layers: 12
-  gnn_dropout: 0.1
+  model_name: san
+  gnn_hidden_dim: 128
+  gnn_output_dim: 128
+  gnn_num_layers: 10
+  gnn_dropout: 0.0
   gnn_extra_args:
-    num_heads: 16
-    attention_dropout: 0.1
-    ffn_dim: 768
-    max_spatial_distance: 20
-    max_in_degree: 1
-    max_out_degree: 64
+    num_heads: 8
+    lap_eig_k: 10
+    lpe_layers: 2
+    lpe_dim: 8
+    lpe_heads: 4
+    gamma: 1.0e-5
+    norm: layernorm
+  lap_eig_k: 10
   make_undirected: true
-  use_vn: true
-  pooling: vn
+  use_vn: false
+  pooling: sum
   embed_features: [service, operation_name, resource_name]
   embed_dim: 32
   onehot_features: [status, span_kind, type, language]

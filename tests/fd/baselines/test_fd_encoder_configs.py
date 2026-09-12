@@ -58,33 +58,33 @@ TRAINER_LEARNING_RATES = {
 
 
 @pytest.mark.parametrize("encoder", ALL_ENCODERS)
-def test_fd_encoder_has_matching_metric_trace_and_trace_only_configs(encoder: str) -> None:
-    metric = _load_raw(FD_CONFIG_ROOT / "metric_trace" / f"{encoder}.yaml")
+def test_fd_encoder_has_matching_trace_time_series_and_trace_only_configs(encoder: str) -> None:
+    time_series = _load_raw(FD_CONFIG_ROOT / "trace_time_series" / f"{encoder}.yaml")
     trace = _load_raw(FD_CONFIG_ROOT / "trace_only" / f"{encoder}.yaml")
 
-    load_config(str(FD_CONFIG_ROOT / "metric_trace" / f"{encoder}.yaml"))
+    load_config(str(FD_CONFIG_ROOT / "trace_time_series" / f"{encoder}.yaml"))
     load_config(str(FD_CONFIG_ROOT / "trace_only" / f"{encoder}.yaml"))
 
-    assert metric["model"]["architecture"] == "metric_trace"
+    assert time_series["model"]["architecture"] == "trace_time_series"
     assert trace["model"]["architecture"] == "traces"
-    assert metric["trace_encoder"] == trace["trace_encoder"]
-    assert metric["trainer"] == trace["trainer"]
-    assert metric["data"] == trace["data"]
+    assert time_series["trace_encoder"] == trace["trace_encoder"]
+    assert time_series["trainer"] == trace["trainer"]
+    assert time_series["data"] == trace["data"]
 
-    metric_args = deepcopy(metric["model"]["args"])
-    assert metric_args.pop("input_norm") is True
-    assert metric_args.pop("metric_norm") == "standard"
-    assert metric_args == trace["model"]["args"]
+    time_series_args = deepcopy(time_series["model"]["args"])
+    assert time_series_args.pop("input_norm") is True
+    assert time_series_args.pop("time_series_norm") == "standard"
+    assert time_series_args == trace["model"]["args"]
     if encoder in BATCH_ONE_ENCODERS:
-        assert metric_args["trace_norm"] == "layernorm"
+        assert time_series_args["trace_norm"] == "layernorm"
     if encoder == "dagformer":
-        assert metric_args["trace_chunk_size"] == 4
-        assert metric_args["chunk_checkpointing"] is True
+        assert time_series_args["trace_chunk_size"] == 4
+        assert time_series_args["chunk_checkpointing"] is True
 
 
 @pytest.mark.parametrize("encoder,reference", TR_REFERENCES.items())
 def test_fd_trace_encoder_matches_tr_finetune_reference(encoder: str, reference: str) -> None:
-    actual = _load_raw(FD_CONFIG_ROOT / "metric_trace" / f"{encoder}.yaml")["trace_encoder"]
+    actual = _load_raw(FD_CONFIG_ROOT / "trace_time_series" / f"{encoder}.yaml")["trace_encoder"]
     expected = _load_raw(
         TR_FINETUNE_ROOT / f"{reference}.yaml"
     )["trace_encoder"]
@@ -123,7 +123,7 @@ def test_fd_trace_encoder_matches_tr_finetune_reference(encoder: str, reference:
 
 @pytest.mark.parametrize("encoder", ALL_ENCODERS)
 def test_fd_encoder_trainer_is_canonical(encoder: str) -> None:
-    trainer = _load_raw(FD_CONFIG_ROOT / "metric_trace" / f"{encoder}.yaml")["trainer"]
+    trainer = _load_raw(FD_CONFIG_ROOT / "trace_time_series" / f"{encoder}.yaml")["trainer"]
     precision, batch_size, accumulation = TRAINER_SHAPES[encoder]
 
     assert trainer["max_epochs"] == 100
@@ -142,7 +142,7 @@ def test_fd_encoder_trainer_is_canonical(encoder: str) -> None:
         assert trainer["gradient_clip_val"] == 1.0
 
 
-@pytest.mark.parametrize("family", ("metric_trace", "trace_only"))
+@pytest.mark.parametrize("family", ("trace_time_series", "trace_only"))
 def test_all_fd_trace_configs_share_logging_and_split_fields(family: str) -> None:
     for path in sorted((FD_CONFIG_ROOT / family).glob("*.yaml")):
         raw = _load_raw(path)

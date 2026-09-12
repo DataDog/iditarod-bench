@@ -3,12 +3,12 @@ subtask: FD-1m
 experiment_name: main
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard
+    time_series_norm: standard
     trace_norm: batchnorm
     trace_proj_dim: 25
     set_pool: sort
@@ -22,23 +22,9 @@ model:
     tail_exceedance_tau: 0.1
     trace_chunk_size: 4096
 trace_encoder:
-  encoder_type: graph
-  model_name: gatv2
-  gnn_hidden_dim: 128
-  gnn_output_dim: 256
-  gnn_num_layers: 4
-  gnn_dropout: 0.1
-  gnn_extra_args:
-    heads: 4
-    concat: false
-  make_undirected: true
-  use_vn: false
-  pooling: mean
-  embed_features: [service, operation_name, resource_name]
-  embed_dim: 32
-  onehot_features: [status, span_kind, type, language]
-  numerical_features: [duration, start_time]
-  numerical_normalization: [log1p, graph_minmax]
+  encoder_type: vector
+  model_name: stv
+  sparse_storage: true
 trainer:
   max_epochs: 100
   optimizer: adamw

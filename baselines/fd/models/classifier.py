@@ -7,12 +7,12 @@ from baselines.base_module import BaseLightningModule
 from baselines.fd.data.datamodule import MODALITIES
 from baselines.fd.data.splits import CELLS
 from baselines.fd.models.gather_eval import FDGatherEvalMixin
-from baselines.fd.models.metric_module import FDMetricModule
+from baselines.fd.models.time_series_module import FDTimeSeriesModule
 from baselines.fd.models.trace_module import TRACE_GRAD_GROUPS, FDTraceModule, group_grad_norm
 
 
 class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
-    """Fuses the trace and metric modules: their blocks are concatenated into one MLP head. A modality
+    """Fuses the trace and time-series modules into one MLP head. A modality
     that is not asked for simply has no module, which is how the single-modality ablations run.
     Owns the Lightning lifecycle: deferred build, steps, DDP-correct gather.
     """
@@ -21,7 +21,7 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
         self,
         trace_encoder: dict,
         cache_dir: str,
-        modality: str = "metric_trace",
+        modality: str = "trace_time_series",
         feature_dim: int = 0,
         n_scalars: int = 0,
         input_norm: bool = True,
@@ -30,9 +30,9 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
                                         # optimizer steps once the encoder still feeds it, so both or neither.
         trace_branch_l2: float = 0.0,   # explicit lambda/2 * ||W||^2 over the exact same trace weights as L1.
         trace_block_noise: bool = False,  # replace the emitted trace block with fixed per-instance noise
-        metric_norm: str | None = None,   # None -> batchnorm if input_norm else none, else "standard"|"layernorm"|"batchnorm"|"none". "standard" = fixed train StandardScaler, batch-independent, so mini-batch runs avoid noisy BN stats.
+        time_series_norm: str | None = None,   # None -> batchnorm if input_norm else none, else "standard"|"layernorm"|"batchnorm"|"none". "standard" = fixed train StandardScaler, batch-independent, so mini-batch runs avoid noisy BN stats.
         trace_norm: str = "none",         # norm on the pooled trace embedding before the head: "none"|"batchnorm"|"layernorm".
-        trace_proj_dim: int | None = None,  # if set, a SHARED Linear(encoder.output_dim -> trace_proj_dim) applied PER TRACE, before pooling. Rebalances trace-dim (e.g. STV 3x256=768) vs the small metric block, and shrinks the pool rather than the head. None = no projector.
+        trace_proj_dim: int | None = None,  # if set, a SHARED Linear(encoder.output_dim -> trace_proj_dim) applied PER TRACE, before pooling. Rebalances trace-dim (e.g. STV 3x256=768) vs the small time-series block, and shrinks the pool rather than the head. None = no projector.
         trace_chunk_size: int = 4096,
         chunk_checkpointing: bool = False,
         set_pool: str = "deepset",
@@ -88,8 +88,8 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
         self._pos_weight = pos_weight
         # The modules exist from here but empty: layers and head are built in configure_model(), because
         # the widths and pos_weight need prepare_data's fitted cache (rank 0 + barrier, so no race).
-        self.trace = None if modality == "metric" else FDTraceModule(self.hparams, self.cells)
-        self.metric = None if modality == "trace" else FDMetricModule(self.hparams, self.cells)
+        self.trace = None if modality == "time_series" else FDTraceModule(self.hparams, self.cells)
+        self.time_series = None if modality == "trace" else FDTimeSeriesModule(self.hparams, self.cells)
         self.head = None
         self._val_accum: dict[str, list] = {}
         self._predict_accum: dict[str, list] = {}
@@ -104,7 +104,7 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
             raise ValueError(f"trace branch penalties must be non-negative, got l1={l1}, l2={l2}")
         if l1 > 0.0 and l2 > 0.0:
             raise ValueError("trace_branch_l1 and trace_branch_l2 cannot both be positive")
-        if l2 > 0.0 and modality == "metric":
+        if l2 > 0.0 and modality == "time_series":
             raise ValueError("trace_branch_l2 requires a trace modality")
 
     def configure_model(self) -> None:
@@ -136,17 +136,17 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
             # a standalone load_from_checkpoint (no trainer/datamodule) then rebuilds the loss correctly.
             self.hparams.pos_weight = pos_weight
         self._build_layers(spec, pos_weight, emb_root)
-        # Fixed StandardScaler for the metric block, fit on dm.metric_dm.train_set. Skipped when
-        # resuming, because the checkpoint restored the buffers.
-        if self.metric is not None and dm is not None and self.metric.needs_scaler_fit():
-            self.metric.fit_scaler(dm.metric_dm.train_set)
+        # Fixed StandardScaler for the time-series block, fit on dm.time_series_dm.train_set. Skipped
+        # when resuming, because the checkpoint restored the buffers.
+        if self.time_series is not None and dm is not None and self.time_series.needs_scaler_fit():
+            self.time_series.fit_scaler(dm.time_series_dm.train_set)
 
     def on_before_zero_grad(self, optimizer) -> None:
         """Proximal soft-threshold, which is what makes an L1 give EXACT zeros rather than small weights.
 
         Reaches the head's trace columns and the branch's weight matrices at one strength. Biases and
-        1-D norm gains are spared, as in any standard lasso. The metric columns are never touched, so
-        at a large strength the fused model nests the metric baseline instead of degrading past it.
+        1-D norm gains are spared, as in any standard lasso. The time-series columns are never touched,
+        so at a large strength the fused model nests the time-series baseline instead of degrading past it.
         """
         super().on_before_zero_grad(optimizer)
         lam = float(getattr(self.hparams, "trace_branch_l1", 0.0) or 0.0)
@@ -170,13 +170,13 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
         w = self.head[0].weight.detach()
         n_t = self.trace.output_dim
         self.log("w/trace_norm", w[:, :n_t].norm(), on_epoch=True, on_step=False, batch_size=1)
-        self.log("w/metric_norm", w[:, n_t:].norm(), on_epoch=True, on_step=False, batch_size=1)
+        self.log("w/time_series_norm", w[:, n_t:].norm(), on_epoch=True, on_step=False, batch_size=1)
         self.log("w/trace_zero_frac", (w[:, :n_t] == 0.0).float().mean(),
                  on_epoch=True, on_step=False, batch_size=1)
 
     def forward(self, batch: dict) -> torch.Tensor:
         """Concatenate whichever modality blocks this run has, then one MLP head to a single logit."""
-        parts = [m(batch) for m in (self.trace, self.metric) if m is not None]
+        parts = [module(batch) for module in (self.trace, self.time_series) if module is not None]
         out = self.head(torch.cat(parts, dim=1)).squeeze(-1)
         self._log_stage_times()
         return self._add_fup_term(out)
@@ -236,9 +236,9 @@ class FDClassifier(FDGatherEvalMixin, BaseLightningModule):
         if self.trace is not None:
             self.trace.build(spec, embedding_cache_root)
             dim += self.trace.output_dim
-        if self.metric is not None:
-            self.metric.build()
-            dim += self.metric.output_dim
+        if self.time_series is not None:
+            self.time_series.build()
+            dim += self.time_series.output_dim
         self.head = self._build_head(dim)
 
     def _trace_branch_l2_penalty(self) -> torch.Tensor:

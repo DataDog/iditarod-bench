@@ -179,16 +179,16 @@ assert evaluate_tr(ranked, tr["test_qrels"], tr["queries"]).iloc[0]["ndcg@5"] ==
 assert inventory() == before
 
 labels = pd.DataFrame({"instance_id": ["i2", "i1"], "label": [0, 1]})
-metrics = pd.DataFrame({"instance_id": ["i2"], "version": ["old"]})
+time_series = pd.DataFrame({"instance_id": ["i2"], "version": ["old"]})
 for parts, frame in [(("FD-30s", "labels", "train.parquet"), labels),
                      (("FD-30s", "labels", "test.parquet"), labels),
-                     (("FD-30s", "metrics", "metrics.parquet"), metrics),
+                     (("FD-30s", "time_series", "time_series.parquet"), time_series),
                      (("FD-30s", "traces", "i2.parquet"), traces)]:
     write("fd", parts, frame)
 before = inventory()
 fd = load_fd_data("FD-30s", data_root=root, download=False)
 pd.testing.assert_frame_equal(fd["test_labels"], labels)
-pd.testing.assert_frame_equal(fd["metrics"], metrics)
+pd.testing.assert_frame_equal(fd["time_series"], time_series)
 pd.testing.assert_frame_equal(
     load_instance_traces("FD-30s", "i2", data_root=root, download=False, columns=["trace_id"]),
     traces[["trace_id"]],

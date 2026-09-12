@@ -9,7 +9,7 @@ from baselines.config import TraceEncoderConfig, load_config
 REPO_ROOT = Path(__file__).parents[2]
 CONFIG_PAIRS = [
     ("configs/fd/trace_only/gin.yaml", "configs/fd/trace_only/{model}.yaml"),
-    ("configs/fd/metric_trace/gin.yaml", "configs/fd/metric_trace/{model}.yaml"),
+    ("configs/fd/trace_time_series/gin.yaml", "configs/fd/trace_time_series/{model}.yaml"),
     (
         "configs/fd/ablations/mean_diff/gin.yaml",
         "configs/fd/ablations/mean_diff/{model}.yaml",

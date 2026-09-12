@@ -5,7 +5,7 @@ import pytest
 from iditarod import io
 from iditarod.config import (
     ERROR_TASK_LABELS,
-    FD_METRIC_NAMES,
+    FD_VARIATE_NAMES,
     FD_SUBTASKS,
     PUBLIC_DATA_BUCKET,
     PUBLIC_DATA_REGION,
@@ -146,24 +146,28 @@ def instance_spans():
 
 @pytest.mark.parametrize("download", [False, True])
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
-def test_load_fd_labels_metrics_never_prefetches_traces(tmp_path, subtask, download):
+def test_load_fd_labels_time_series_never_prefetches_traces(tmp_path, subtask, download):
     labels = fd_labels()
     target = [list(range(channel, channel + 3)) for channel in range(5)]
-    metrics = pd.DataFrame(
+    time_series = pd.DataFrame(
         {"instance_id": ["i1"], "version": ["old"], "t0_index": [1], "target": [target]}
     )
     write_parquet(tmp_path, "fd", (subtask, "labels", "train.parquet"), labels)
     write_parquet(
         tmp_path, "fd", (subtask, "labels", "test.parquet"), labels.iloc[::-1]
     )
-    write_parquet(tmp_path, "fd", (subtask, "metrics", "metrics.parquet"), metrics)
+    write_parquet(
+        tmp_path, "fd", (subtask, "time_series", "time_series.parquet"), time_series
+    )
 
     loaded = load_fd_data(subtask, data_root=tmp_path, download=download)
-    assert set(loaded) == {"train_labels", "test_labels", "metrics"}
+    assert set(loaded) == {"train_labels", "test_labels", "time_series"}
     pd.testing.assert_frame_equal(loaded["train_labels"], labels)
     assert loaded["test_labels"]["instance_id"].tolist() == ["i2", "i1"]
-    np.testing.assert_array_equal(np.stack(loaded["metrics"].iloc[0]["target"]), target)
-    assert FD_METRIC_NAMES == [
+    np.testing.assert_array_equal(
+        np.stack(loaded["time_series"].iloc[0]["target"]), target
+    )
+    assert FD_VARIATE_NAMES == [
         "hits",
         "errors",
         "duration_p50",
@@ -232,22 +236,22 @@ def test_fd_lazy_remote_instance_projects_columns_without_raw_cache(
 
 
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
-def test_fd_remote_labels_metrics_read_only_selected_subtask_without_raw_cache(
+def test_fd_remote_labels_time_series_read_only_selected_subtask_without_raw_cache(
     tmp_path, remote_parquet, subtask
 ):
     remote_root, requests, filesystem_options = remote_parquet
     root = tmp_path / "local"
     labels = fd_labels()
-    metrics = pd.DataFrame({"instance_id": ["i1"], "version": ["old"]})
+    time_series = pd.DataFrame({"instance_id": ["i1"], "version": ["old"]})
     files = [
         ("labels", "train.parquet", labels),
         ("labels", "test.parquet", labels.iloc[::-1].reset_index(drop=True)),
-        ("metrics", "metrics.parquet", metrics),
+        ("time_series", "time_series.parquet", time_series),
     ]
     for directory, name, frame in files:
         write_parquet(remote_root, "fd", (subtask, directory, name), frame)
     loaded = load_fd_data(subtask, data_root=root)
-    for key, (_, _, expected) in zip(("train_labels", "test_labels", "metrics"), files):
+    for key, (_, _, expected) in zip(("train_labels", "test_labels", "time_series"), files):
         pd.testing.assert_frame_equal(loaded[key], expected)
     assert requests == [
         (
@@ -277,14 +281,14 @@ def test_fd_local_instance_preferred_with_projection(tmp_path, download, subtask
 
 
 @pytest.mark.parametrize(
-    "missing", ["train.parquet", "test.parquet", "metrics.parquet"]
+    "missing", ["train.parquet", "test.parquet", "time_series.parquet"]
 )
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
-def test_fd_offline_labels_metrics_fail_without_remote_setup(tmp_path, missing, subtask):
+def test_fd_offline_labels_time_series_fail_without_remote_setup(tmp_path, missing, subtask):
     for directory, name in (
         ("labels", "train.parquet"),
         ("labels", "test.parquet"),
-        ("metrics", "metrics.parquet"),
+        ("time_series", "time_series.parquet"),
     ):
         if name != missing:
             write_parquet(tmp_path, "fd", (subtask, directory, name), fd_labels())

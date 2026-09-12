@@ -17,7 +17,7 @@ from baselines.fd.data.batching import subsample
 from baselines.fd.data.datamodule import FDDataModule
 from baselines.fd.data.splits import fd_train_val_split
 
-from baselines.fd.data.metric_cells import build_metric_cells
+from baselines.fd.data.time_series_cells import build_time_series_cells
 from baselines.fd.models.classifier import FDClassifier
 from baselines.run_utils import build_trainer, init_run, log_initial_metrics, save_metrics, save_predictions
 from baselines.fd.naive import majority_predict, prior_random_predict
@@ -26,7 +26,7 @@ from iditarod.fd.eval import best_f1_threshold, evaluate, print_results
 
 logger = logging.getLogger(__name__)
 
-# Baselines that build metric cells inline in _predict() rather than via the Lightning datamodule.
+# Baselines that build time-series cells inline in _predict() rather than via the Lightning datamodule.
 _CELL_PREDICT_ARCHS = ("version_error_delta", "pre_error_rate", "lightgbm", "logreg")
 
 
@@ -40,16 +40,16 @@ def run(
     logger.info("Running FD baseline: %s (%s)", config.model.architecture, subtask)
 
     last_preds = None
-    if config.model.architecture == "metric_mlp":
-        val_pred, val_labels, test_pred, test_labels, last_preds = _run_lightning_fd(
+    if config.model.architecture == "time_series_mlp":
+        val_pred, val_labels, test_pred, test_labels, last_preds = _run_lightning_fd_time_series(
             config, out_dir, ckpt_path=ckpt_path,
         )
     elif config.model.architecture == "traces":
         val_pred, val_labels, test_pred, test_labels, last_preds = _run_lightning_fd_traces(
             config, out_dir, ckpt_path=ckpt_path,
         )
-    elif config.model.architecture == "metric_trace":
-        val_pred, val_labels, test_pred, test_labels, last_preds = _run_lightning_fd_metric_trace(
+    elif config.model.architecture == "trace_time_series":
+        val_pred, val_labels, test_pred, test_labels, last_preds = _run_lightning_fd_trace_time_series(
             config, out_dir, ckpt_path=ckpt_path,
         )
     else:
@@ -124,25 +124,25 @@ def _build_datamodule(config, modality: str) -> FDDataModule:
     )
 
 
-def _run_lightning_fd(
+def _run_lightning_fd_time_series(
     config: Config, out_dir: Path, ckpt_path: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, tuple[pd.DataFrame, pd.DataFrame] | None]:
-    """Raw metric classifier: train the MLP head, predict val + test.
+    """Raw time-series classifier: train the MLP head, predict val and test.
     Returns best-checkpoint predictions plus ``last_preds`` from the last epoch (``None`` if untrained).
     """
-    dm = _build_datamodule(config, "metric")
+    dm = _build_datamodule(config, "time_series")
     dm.setup()
 
-    if config.model.architecture == "metric_mlp":
+    if config.model.architecture == "time_series_mlp":
         model = FDClassifier(
-            trace_encoder=asdict(config.trace_encoder), cache_dir="", modality="metric",
+            trace_encoder=asdict(config.trace_encoder), cache_dir="", modality="time_series",
             feature_dim=dm.feature_dim, n_scalars=dm.n_scalars, loss=config.model.loss,
             pos_weight=dm.pos_weight, cells=dm.cells_used, **config.model.args, **asdict(config.trainer),
         )
     else:
         model = FDClassifier(
-            trace_encoder=asdict(config.trace_encoder), cache_dir="", modality="metric",
-            loss=config.model.loss, pos_weight=dm.pos_weight, metric_n_variates=dm.n_variates,
+            trace_encoder=asdict(config.trace_encoder), cache_dir="", modality="time_series",
+            loss=config.model.loss, pos_weight=dm.pos_weight, time_series_n_variates=dm.n_variates,
             n_scalars=dm.n_scalars, cells=dm.cells_used, **config.model.args, **asdict(config.trainer),
         )
     return _train_and_predict(config, model, dm, out_dir, ckpt_path)
@@ -166,19 +166,19 @@ def _run_lightning_fd_traces(
     return _train_and_predict(config, model, dm, out_dir, ckpt_path)
 
 
-def _run_lightning_fd_metric_trace(
+def _run_lightning_fd_trace_time_series(
     config: Config, out_dir: Path, ckpt_path: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, tuple[pd.DataFrame, pd.DataFrame] | None]:
-    """Metric+trace fusion classifier: per-cell [trace DeepSet embedding + flattened metric block] -> head."""
-    dm = _build_datamodule(config, "metric_trace")
+    """Trace+time-series fusion classifier: concatenate both per-cell representations into a head."""
+    dm = _build_datamodule(config, "trace_time_series")
     if config.trainer.max_epochs <= 0:
         raise NotImplementedError(
-            "FD metric_trace path requires max_epochs>0 (the trace cache build is owned by Lightning's "
+            "FD trace_time_series path requires max_epochs>0 (the trace cache build is owned by Lightning's "
             "validate/fit; a 0-epoch predict-only run is unsupported)."
         )
     model = FDClassifier(
         trace_encoder=asdict(config.trace_encoder), cache_dir=str(dm._store_dir()),
-        modality="metric_trace", loss=config.model.loss, cells=dm.cells_used,
+        modality="trace_time_series", loss=config.model.loss, cells=dm.cells_used,
         **config.model.args, **asdict(config.trainer),
     )
     return _train_and_predict(config, model, dm, out_dir, ckpt_path)
@@ -240,7 +240,7 @@ def _train_and_predict(
 
 def _result(model, outputs: list | None) -> pd.DataFrame:
     """Predictions as a (instance_id, score) DataFrame. The trace classifier gathers and dedups across
-    ranks in on_predict_epoch_end (``model._last_predict_df``, the full set on every rank). Metric
+    ranks in on_predict_epoch_end (``model._last_predict_df``, the full set on every rank). Time-series
     models (1-GPU) return per-batch dicts, collected here."""
     df = getattr(model, "_last_predict_df", None)
     return df if df is not None else _collect(outputs)
@@ -284,11 +284,11 @@ def _predict(
     if arch not in _CELL_PREDICT_ARCHS:
         raise ValueError(f"Unknown FD architecture: {arch!r}")
 
-    metrics = data["metrics"]
+    time_series = data["time_series"]
     n_pre = config.data.n_pre
-    cells_train = build_metric_cells(train_labels, metrics, config.subtask, n_pre)
-    cells_val = build_metric_cells(val_labels, metrics, config.subtask, n_pre)
-    cells_test = build_metric_cells(test_labels, metrics, config.subtask, n_pre)
+    cells_train = build_time_series_cells(train_labels, time_series, config.subtask, n_pre)
+    cells_val = build_time_series_cells(val_labels, time_series, config.subtask, n_pre)
+    cells_test = build_time_series_cells(test_labels, time_series, config.subtask, n_pre)
 
     if arch == "version_error_delta":
         return version_error_delta_predict(cells_val), version_error_delta_predict(cells_test)
