@@ -167,9 +167,8 @@ def test_readme_direct_pandas_and_loader_examples(task, readme_data):
 
 def test_readme_describes_repository_independent_file_access():
     message = (
-        "Each Parquet file in this tree has a public HTTPS URL and can be read "
-        "without cloning this repository or using the `iditarod` package. The "
-        "pandas snippet below is only an example:"
+        "All files in this tree can be read directly from the public bucket. "
+        "For example:"
     )
     assert README.startswith("# Iditarod\n")
     assert README.count(message) == 4
