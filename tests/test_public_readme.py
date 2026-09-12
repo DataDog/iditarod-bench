@@ -165,6 +165,18 @@ def test_readme_direct_pandas_and_loader_examples(task, readme_data):
     assert len(s3_options) == (8 if task in ("tr", "fd") else 6)
 
 
+def test_readme_describes_repository_independent_file_access():
+    message = (
+        "Each Parquet file in this tree has a public HTTPS URL and can be read "
+        "without cloning this repository or using the `iditarod` package. The "
+        "pandas snippet below is only an example:"
+    )
+    assert README.startswith("# Iditarod\n")
+    assert README.count(message) == 4
+    assert "# IDITAROD" not in README
+    assert "available directly through pandas" not in README
+
+
 @pytest.mark.parametrize("task", ["tr", "fd", "ep", "lb"])
 def test_readme_gin_train_and_whole_task_examples_are_inspectable(task, tmp_path):
     section = task_section(task).split("### Run baselines", 1)[1]

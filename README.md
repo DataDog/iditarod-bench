@@ -1,4 +1,4 @@
-# IDITAROD
+# Iditarod
 
 <p align="center">
   <a href="https://www.python.org/downloads/">
@@ -69,7 +69,7 @@ ErrorPattern/v0.4.0/<source>/
     └── traces.parquet
 ```
 
-`<source>` is `datadog` or `uber`. Labels are available directly through pandas:
+`<source>` is `datadog` or `uber`. Each Parquet file in this tree has a public HTTPS URL and can be read without cloning this repository or using the `iditarod` package. The pandas snippet below is only an example:
 
 ```python
 import pandas as pd
@@ -113,7 +113,7 @@ LatencyBottleneck/v0.2.2/<source>/
     └── traces.parquet
 ```
 
-`<source>` is `datadog` or `uber`. Labels are available directly through pandas:
+`<source>` is `datadog` or `uber`. Each Parquet file in this tree has a public HTTPS URL and can be read without cloning this repository or using the `iditarod` package. The pandas snippet below is only an example:
 
 ```python
 import pandas as pd
@@ -163,7 +163,7 @@ TraceRetrieval/v0.2.3/
         └── test.parquet
 ```
 
-Queries are available directly through pandas:
+Each Parquet file in this tree has a public HTTPS URL and can be read without cloning this repository or using the `iditarod` package. The pandas snippet below is only an example:
 
 ```python
 import pandas as pd
@@ -209,7 +209,7 @@ FaultyDeployment/v0.7.0/<subtask>/
     └── <instance_id>.parquet
 ```
 
-`<subtask>` is `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. Labels are available directly through pandas:
+`<subtask>` is `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. Each Parquet file in this tree has a public HTTPS URL and can be read without cloning this repository or using the `iditarod` package. The pandas snippet below is only an example:
 
 ```python
 import pandas as pd
