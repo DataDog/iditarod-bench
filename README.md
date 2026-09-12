@@ -30,14 +30,106 @@ Optional FlashAttention is available with `uv sync --locked --group gpu` in a co
 
 ### Datasets
 
-Datasets are hosted for review purposes at https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/ (about 356 GB).
+Datasets are hosted for review purposes at https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/.
 
 ```text
 iditarod-iclr-27/
 ├── ErrorPattern/
+│   └── v0.4.0/
+│       ├── datadog/
+│       │   ├── labels/
+│       │   │   ├── train.parquet
+│       │   │   └── test.parquet
+│       │   └── traces/
+│       │       └── traces.parquet
+│       └── uber/
+│           ├── labels/
+│           │   ├── train.parquet
+│           │   └── test.parquet
+│           └── traces/
+│               └── traces.parquet
 ├── LatencyBottleneck/
+│   └── v0.2.2/
+│       ├── datadog/
+│       │   ├── labels/
+│       │   │   ├── train.parquet
+│       │   │   └── test.parquet
+│       │   └── traces/
+│       │       └── traces.parquet
+│       └── uber/
+│           ├── labels/
+│           │   ├── train.parquet
+│           │   └── test.parquet
+│           └── traces/
+│               └── traces.parquet
 ├── TraceRetrieval/
+│   └── v0.2.3/
+│       ├── corpus/
+│       │   └── traces.parquet
+│       ├── queries/
+│       │   └── queries.parquet
+│       └── qrels/
+│           ├── B1/
+│           │   ├── train.parquet
+│           │   └── test.parquet
+│           └── B3/
+│               ├── train.parquet
+│               └── test.parquet
 └── FaultyDeployment/
+    └── v0.7.0/
+        ├── FD-30s/
+        │   ├── labels/
+        │   │   ├── train.parquet
+        │   │   └── test.parquet
+        │   ├── time_series/
+        │   │   └── time_series.parquet
+        │   └── traces/
+        │       └── <instance_id>.parquet
+        ├── FD-1m/
+        │   ├── labels/
+        │   │   ├── train.parquet
+        │   │   └── test.parquet
+        │   ├── time_series/
+        │   │   └── time_series.parquet
+        │   └── traces/
+        │       └── <instance_id>.parquet
+        ├── FD-5m/
+        │   ├── labels/
+        │   │   ├── train.parquet
+        │   │   └── test.parquet
+        │   ├── time_series/
+        │   │   └── time_series.parquet
+        │   └── traces/
+        │       └── <instance_id>.parquet
+        └── FD-10m/
+            ├── labels/
+            │   ├── train.parquet
+            │   └── test.parquet
+            ├── time_series/
+            │   └── time_series.parquet
+            └── traces/
+                └── <instance_id>.parquet
+```
+
+#### Read one file
+
+Files can be read individually over HTTPS. For example:
+
+```python
+import pandas as pd
+
+traces = pd.read_parquet(
+    path="https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/ErrorPattern/v0.4.0/datadog/traces/traces.parquet"
+)
+print(traces.head())
+```
+
+#### Download everything
+
+The full bucket is about **356 GB**. If you have enough disk space and bandwidth, download it without AWS credentials:
+
+```bash
+aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ --no-sign-request
 ```
 
 ### Code and runs
@@ -60,27 +152,7 @@ Classifies traces as isolated errors, propagated errors or no error. Propagation
 
 ### Load dataset
 
-```text
-ErrorPattern/v0.4.0/<source>/
-├── labels/
-│   ├── train.parquet
-│   └── test.parquet
-└── traces/
-    └── traces.parquet
-```
-
-`<source>` is `datadog` or `uber`. All files in this tree can be read directly from the public bucket. For example:
-
-```python
-import pandas as pd
-
-labels = pd.read_parquet(
-    path="https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/ErrorPattern/v0.4.0/datadog/labels/train.parquet"
-)
-print(labels[["trace_id", "label"]].head())
-```
-
-The loader reads labels only here. `load_traces=True` also includes traces:
+`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels by default. Set `load_traces=True` to include traces:
 
 ```python
 from iditarod.intrinsic.error_pattern.data import load_error_task_data
@@ -104,27 +176,7 @@ Predicts whether a non-root critical-path span has exclusive time strictly great
 
 ### Load dataset
 
-```text
-LatencyBottleneck/v0.2.2/<source>/
-├── labels/
-│   ├── train.parquet
-│   └── test.parquet
-└── traces/
-    └── traces.parquet
-```
-
-`<source>` is `datadog` or `uber`. All files in this tree can be read directly from the public bucket. For example:
-
-```python
-import pandas as pd
-
-labels = pd.read_parquet(
-    path="https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/LatencyBottleneck/v0.2.2/datadog/labels/train.parquet"
-)
-print(labels[["trace_id", "label"]].head())
-```
-
-The loader reads labels only here. `load_traces=True` also includes traces:
+`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels by default. Set `load_traces=True` to include traces:
 
 ```python
 from iditarod.intrinsic.latency_bottleneck.data import load_latency_bottleneck_data
@@ -148,33 +200,7 @@ Ranks traces for a natural-language query using relevance from budgeted query re
 
 ### Load dataset
 
-```text
-TraceRetrieval/v0.2.3/
-├── corpus/
-│   └── traces.parquet
-├── queries/
-│   └── queries.parquet
-└── qrels/
-    ├── B1/
-    │   ├── train.parquet
-    │   └── test.parquet
-    └── B3/
-        ├── train.parquet
-        └── test.parquet
-```
-
-All files in this tree can be read directly from the public bucket. For example:
-
-```python
-import pandas as pd
-
-queries = pd.read_parquet(
-    path="https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/TraceRetrieval/v0.2.3/queries/queries.parquet"
-)
-print(queries[["query_id", "nlq"]].head())
-```
-
-The full loader also reads the large corpus and the selected budget's qrels:
+`B` can be `1` or `3`. The loader reads the trace corpus, queries and the selected budget's qrels:
 
 ```python
 from iditarod.tr.data import load_tr_data
@@ -198,29 +224,7 @@ Predicts faulty deployments from time series and trace bags for baseline pre-dep
 
 ### Load dataset
 
-```text
-FaultyDeployment/v0.7.0/<subtask>/
-├── labels/
-│   ├── train.parquet
-│   └── test.parquet
-├── time_series/
-│   └── time_series.parquet
-└── traces/
-    └── <instance_id>.parquet
-```
-
-`<subtask>` is `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. All files in this tree can be read directly from the public bucket. For example:
-
-```python
-import pandas as pd
-
-labels = pd.read_parquet(
-    path="https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/FaultyDeployment/v0.7.0/FD-30s/labels/train.parquet"
-)
-print(labels.head())
-```
-
-The loader reads labels and time series, with traces loaded per instance:
+`subtask` can be `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. The loader reads labels and time series, with traces loaded per instance:
 
 ```python
 from iditarod.fd.data import load_fd_data, load_instance_traces
