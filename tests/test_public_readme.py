@@ -93,6 +93,14 @@ def readme_data(tmp_path, monkeypatch):
                     (source, "labels", f"{split}.parquet"),
                     pd.DataFrame({"trace_id": [f"{source}-{split}"], "label": [label]}),
                 )
+    intrinsic_spans = {}
+    for source in ("datadog", "uber"):
+        source_spans = spans.copy()
+        source_spans["trace_id"] = [f"{source}-train", f"{source}-test"]
+        source_spans["span_id"] = [f"{source}-s1", f"{source}-s2"]
+        intrinsic_spans[source] = source_spans
+        for task in ("ep", "lb"):
+            write(task, (source, "traces", "traces.parquet"), source_spans)
     write(
         "fd",
         ("FD-30s", "time_series", "time_series.parquet"),
@@ -127,53 +135,82 @@ def readme_data(tmp_path, monkeypatch):
     monkeypatch.setattr(io.fs, "S3FileSystem", anonymous_s3)
     monkeypatch.setattr(pd.io.common, "urlopen", https)
     monkeypatch.chdir(working)
-    return working, spans, https_requests, s3_options
+    return working, spans, intrinsic_spans, https_requests, s3_options
+
+
+def test_readme_central_direct_python_example(readme_data):
+    working, _, intrinsic_spans, https_requests, s3_options = readme_data
+    section = DATASETS.split("#### Read one file", 1)[1].split(
+        "#### Download everything", 1
+    )[0]
+    assert len(code_blocks(section)) == 1
+    for _ in range(2):
+        namespace = {}
+        language, code = code_blocks(section)[0]
+        assert language == "python"
+        exec(compile(code, "README-direct-file", "exec"), namespace)
+        pd.testing.assert_frame_equal(namespace["traces"], intrinsic_spans["datadog"])
+        assert not list(working.iterdir())
+    assert len(https_requests) == 2 and https_requests[0] == https_requests[1]
+    assert not s3_options
 
 
 @pytest.mark.parametrize("task", ["tr", "fd", "ep", "lb"])
-def test_readme_direct_pandas_and_loader_examples(task, readme_data):
-    working, spans, https_requests, s3_options = readme_data
+def test_readme_loader_examples(task, readme_data):
+    working, spans, intrinsic_spans, https_requests, s3_options = readme_data
     section = (
         task_section(task)
         .split("### Load dataset", 1)[1]
         .split("### Run baselines", 1)[0]
     )
+    assert len(code_blocks(section)) == 1
     for _ in range(2):
         namespace = {}
-        for language, code in code_blocks(section):
-            assert language == "python"  # No shell/download prerequisites.
-            exec(compile(code, f"README-{task}", "exec"), namespace)
+        language, code = code_blocks(section)[0]
+        assert language == "python"
+        exec(compile(code, f"README-{task}", "exec"), namespace)
         data = namespace["data"]
         if task == "tr":
-            pd.testing.assert_frame_equal(data["queries"], namespace["queries"])
+            assert data["queries"].to_dict("records") == [
+                {"query_id": "q1", "nlq": "query"}
+            ]
             pd.testing.assert_frame_equal(data["traces"], spans)
             assert set(data) == {"queries", "traces", "train_qrels", "test_qrels"}
         elif task == "fd":
-            pd.testing.assert_frame_equal(data["train_labels"], namespace["labels"])
-            pd.testing.assert_frame_equal(
-                namespace["spans"], spans[["trace_id", "span_id"]]
-            )
+            assert data["train_labels"].to_dict("records") == [
+                {"instance_id": "i1", "label": 1}
+            ]
+            pd.testing.assert_frame_equal(namespace["spans"], spans)
             assert set(data) == {"train_labels", "test_labels", "time_series"}
         else:
-            pd.testing.assert_frame_equal(
-                data["train_labels"].drop(columns="source"), namespace["labels"]
-            )
+            label = "isolated" if task == "ep" else "has_bottleneck"
+            assert data["train_labels"].to_dict("records") == [
+                {"trace_id": "datadog-train", "label": label, "source": "datadog"}
+            ]
             assert data["test_labels"]["source"].tolist() == ["datadog", "uber"]
-            assert set(data) == {"train_labels", "test_labels"}
-        assert not list(working.iterdir())  # Repeated reads never persist raw files.
-    assert len(https_requests) == 2 and https_requests[0] == https_requests[1]
-    assert len(s3_options) == (8 if task in ("tr", "fd") else 6)
+            pd.testing.assert_frame_equal(
+                data["traces"],
+                pd.concat(intrinsic_spans.values(), ignore_index=True),
+            )
+            assert set(data) == {"train_labels", "test_labels", "traces"}
+        assert not list(working.iterdir())
+    assert not https_requests
+    assert len(s3_options) == (8 if task in ("tr", "fd") else 10)
 
 
-def test_readme_describes_repository_independent_file_access():
-    message = (
-        "All files in this tree can be read directly from the public bucket. "
-        "For example:"
-    )
+def test_readme_centralizes_public_data_access():
     assert README.startswith("# Iditarod\n")
-    assert README.count(message) == 4
-    assert "# IDITAROD" not in README
+    assert README.count("Individual files can be read directly from Python:") == 1
+    assert "Files can be read individually over HTTPS" not in README
+    assert "All files in this tree can be read directly" not in README
     assert "available directly through pandas" not in README
+    assert "The full bucket is about **356 GB**" in DATASETS
+    assert "you can download it (without any AWS credentials)" in DATASETS
+    assert "\n\n\n" not in README
+    assert (
+        "aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ "
+        "--no-sign-request"
+    ) in DATASETS
 
 
 @pytest.mark.parametrize("task", ["tr", "fd", "ep", "lb"])
@@ -314,14 +351,12 @@ def test_readme_package_calls_use_named_valid_arguments():
     }
 
 
-def test_readme_bucket_overview_contains_only_task_roots_in_reading_order():
+def test_readme_bucket_overview_contains_task_roots_in_reading_order():
     trees = re.findall(r"```text\n(.*?)```", DATASETS, re.DOTALL)
-    assert trees == [
-        f"{PUBLIC_DATA_BUCKET}/\n"
-        f"├── {TASK_PREFIXES['ep'].split('/')[0]}/\n"
-        f"├── {TASK_PREFIXES['lb'].split('/')[0]}/\n"
-        f"├── {TASK_PREFIXES['tr'].split('/')[0]}/\n"
-        f"└── {TASK_PREFIXES['fd'].split('/')[0]}/\n"
+    assert len(trees) == 1 and trees[0].startswith(f"{PUBLIC_DATA_BUCKET}/\n")
+    assert len(trees[0].rstrip().splitlines()) == 58
+    assert re.findall(r"^[├└]── ([^/]+)/", trees[0], re.MULTILINE) == [
+        TASK_PREFIXES[task].split("/")[0] for task in ("ep", "lb", "tr", "fd")
     ]
     assert re.findall(r"^## (EP|LB|TR|FD):", README, re.MULTILINE) == [
         "EP", "LB", "TR", "FD",
@@ -347,60 +382,72 @@ def test_readme_repository_tree_explains_packages_before_run_options():
         assert (ROOT / folder).is_dir()
 
 
-@pytest.mark.parametrize("task", ["ep", "lb", "tr", "fd"])
-def test_readme_task_tree_matches_loader_layout(task):
-    section = task_section(task)
-    data_section = section.split("### Load dataset", 1)[1].split("### Run baselines", 1)[0]
-    trees = re.findall(r"```text\n(.*?)```", data_section, re.DOTALL)
-    if task in ("ep", "lb"):
-        expected = (
-            f"{TASK_PREFIXES[task]}/<source>/\n"
-            "├── labels/\n"
-            "│   ├── train.parquet\n"
-            "│   └── test.parquet\n"
-            "└── traces/\n"
-            "    └── traces.parquet\n"
-        )
+def test_readme_overview_tree_matches_loader_layout():
+    tree = re.findall(r"```text\n(.*?)```", DATASETS, re.DOTALL)[0]
+    stack = []
+    leaves = []
+    for line in tree.rstrip().splitlines()[1:]:
+        marker = max(line.find("├── "), line.find("└── "))
+        assert marker >= 0 and marker % 4 == 0
+        depth = marker // 4
+        name = line[marker + 4 :]
+        stack = stack[:depth]
+        stack.append(name.rstrip("/"))
+        if not name.endswith("/"):
+            leaves.append("/".join(stack))
+
+    expected = []
+    for task in ("ep", "lb"):
         for source in INTRINSIC_SOURCES:
-            assert f"`{source}`" in data_section
-    elif task == "tr":
-        expected = (
-            f"{TASK_PREFIXES[task]}/\n"
-            "├── corpus/\n"
-            "│   └── traces.parquet\n"
-            "├── queries/\n"
-            "│   └── queries.parquet\n"
-            "└── qrels/\n"
-            "    ├── B1/\n"
-            "    │   ├── train.parquet\n"
-            "    │   └── test.parquet\n"
-            "    └── B3/\n"
-            "        ├── train.parquet\n"
-            "        └── test.parquet\n"
+            prefix = f"{TASK_PREFIXES[task]}/{source}"
+            expected.extend(
+                [
+                    f"{prefix}/labels/train.parquet",
+                    f"{prefix}/labels/test.parquet",
+                    f"{prefix}/traces/traces.parquet",
+                ]
+            )
+    expected.extend(
+        [
+            f"{TASK_PREFIXES['tr']}/corpus/traces.parquet",
+            f"{TASK_PREFIXES['tr']}/queries/queries.parquet",
+            f"{TASK_PREFIXES['tr']}/qrels/B1/train.parquet",
+            f"{TASK_PREFIXES['tr']}/qrels/B1/test.parquet",
+            f"{TASK_PREFIXES['tr']}/qrels/B3/train.parquet",
+            f"{TASK_PREFIXES['tr']}/qrels/B3/test.parquet",
+        ]
+    )
+    for subtask in FD_SUBTASKS:
+        prefix = f"{TASK_PREFIXES['fd']}/{subtask}"
+        expected.extend(
+            [
+                f"{prefix}/labels/train.parquet",
+                f"{prefix}/labels/test.parquet",
+                f"{prefix}/time_series/time_series.parquet",
+                f"{prefix}/traces/<instance_id>.parquet",
+            ]
         )
-    else:
-        expected = (
-            f"{TASK_PREFIXES[task]}/<subtask>/\n"
-            "├── labels/\n"
-            "│   ├── train.parquet\n"
-            "│   └── test.parquet\n"
-            "├── time_series/\n"
-            "│   └── time_series.parquet\n"
-            "└── traces/\n"
-            "    └── <instance_id>.parquet\n"
-        )
-        for subtask in FD_SUBTASKS:
-            assert f"`{subtask}`" in data_section
-    assert trees == [expected]
-    if task in ("tr", "fd"):
-        runs = section.split("### Run baselines", 1)[1]
-        groups = ("zeroshot", "probing", "finetune") if task == "tr" else (
-            "time_series_only", "trace_only", "trace_time_series", "ablations",
-        )
-        assert f"`configs/{task}/`" in runs
-        for group in groups:
-            assert f"`{group}`" in runs
-            assert (ROOT / "configs" / task / group).is_dir()
+    assert leaves == expected
+
+    for task in ("ep", "lb", "tr", "fd"):
+        section = task_section(task)
+        data_section = section.split("### Load dataset", 1)[1].split(
+            "### Run baselines", 1
+        )[0]
+        assert not re.findall(r"```text\n(.*?)```", data_section, re.DOTALL)
+        assert code_blocks(data_section)[0][0] == "python"
+        if task in ("tr", "fd"):
+            runs = section.split("### Run baselines", 1)[1]
+            groups = ("zeroshot", "probing", "finetune") if task == "tr" else (
+                "time_series_only",
+                "trace_only",
+                "trace_time_series",
+                "ablations",
+            )
+            assert f"`configs/{task}/`" in runs
+            for group in groups:
+                assert f"`{group}`" in runs
+                assert (ROOT / "configs" / task / group).is_dir()
 
 
 def test_readme_install_uses_existing_uv_groups():
