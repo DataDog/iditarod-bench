@@ -194,7 +194,7 @@ uv run bash scripts/run_tr.sh --B 1 --dry-run
 
 ## FD: Faulty Deployment
 
-Predicts faulty deployments from metrics and trace bags for baseline pre-deployment, baseline post-deployment and new-version post-deployment, using one selected observation window.
+Predicts faulty deployments from time series and trace bags for baseline pre-deployment, baseline post-deployment and new-version post-deployment, using one selected observation window.
 
 ### Load dataset
 
@@ -203,8 +203,8 @@ FaultyDeployment/v0.7.0/<subtask>/
 ├── labels/
 │   ├── train.parquet
 │   └── test.parquet
-├── metrics/
-│   └── metrics.parquet
+├── time_series/
+│   └── time_series.parquet
 └── traces/
     └── <instance_id>.parquet
 ```
@@ -220,7 +220,7 @@ labels = pd.read_parquet(
 print(labels.head())
 ```
 
-The loader reads labels and metrics, with traces loaded per instance:
+The loader reads labels and time series, with traces loaded per instance:
 
 ```python
 from iditarod.fd.data import load_fd_data, load_instance_traces
@@ -234,7 +234,7 @@ spans = load_instance_traces(
 
 ### Run baselines
 
-Recipes in `configs/fd/` are grouped into `metric_only`, `trace_only`, `metric_trace` and `ablations`. `--subtask` selects the FD window.
+Recipes in `configs/fd/` are grouped into `time_series_only`, `trace_only`, `trace_time_series` and `ablations`. `--subtask` selects the FD window.
 
 ```bash
 uv run python -m baselines train --config configs/fd/trace_only/gin.yaml --seed 13 --subtask FD-30s

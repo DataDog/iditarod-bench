@@ -8,22 +8,22 @@ import pandas as pd
 
 from baselines.fd.data.splits import BASELINE_POST, BASELINE_PRE, CELL_INDEX, NEW_POST
 from iditarod.config import (
-    FD_METRIC_NAMES,
-    FD_METRICS_INTERVAL,
+    FD_VARIATE_NAMES,
+    FD_TIME_SERIES_INTERVAL_SECONDS,
     FD_SUBTASKS,
     FD_W_PRE_SECONDS,
 )
 
-N_CHANNELS = len(FD_METRIC_NAMES)
-HITS_IDX = FD_METRIC_NAMES.index("hits")
-ERRORS_IDX = FD_METRIC_NAMES.index("errors")
+N_CHANNELS = len(FD_VARIATE_NAMES)
+HITS_IDX = FD_VARIATE_NAMES.index("hits")
+ERRORS_IDX = FD_VARIATE_NAMES.index("errors")
 _COUNT_IDX = (HITS_IDX, ERRORS_IDX)
 _LATENCY_IDX = tuple(i for i in range(N_CHANNELS) if i not in _COUNT_IDX)
 
 
 @dataclass
-class MetricCells:
-    """Version-contrast 3-cell metric representation for a set of instances, row-aligned. Cells are
+class TimeSeriesCells:
+    """Version-contrast 3-cell time-series representation for a set of instances, row-aligned. Cells are
     (version, phase): baseline_pre / baseline_post (incumbent fleet pooled) and new_post. There is
     no new_pre, since T0 is the first sight of the target version. Arrays are (N, C, n_pre|n_post)
     over 5 channels (hits, errors, p50, p95, p99), present is (N, 3), labels is (N,)."""
@@ -52,7 +52,7 @@ class MetricCells:
 CHANNEL_MODES = ("all", "hits_errors", "error_rate")
 
 
-def apply_channels(cells: MetricCells, mode: str = "all") -> MetricCells:
+def apply_channels(cells: TimeSeriesCells, mode: str = "all") -> TimeSeriesCells:
     """Project the 5-channel cells onto a channel subset for the encoder input. ``all`` = hits,
     errors, p50, p95, p99. ``hits_errors`` = counts only. ``error_rate`` = one derived
     ``errors/hits`` channel, NaN where there is no traffic so the encoder masks it."""
@@ -81,7 +81,7 @@ def apply_channels(cells: MetricCells, mode: str = "all") -> MetricCells:
 # =============================================================================
 
 
-def version_error_delta(cells: MetricCells, smoothing: float = 1.0) -> np.ndarray:
+def version_error_delta(cells: TimeSeriesCells, smoothing: float = 1.0) -> np.ndarray:
     """e(new_post) - e(baseline_post): target-version error rate minus the concurrent incumbent
     fleet, falling back to e(baseline_pre)."""
     new_post = cells.error_rate(NEW_POST, smoothing)
@@ -91,7 +91,7 @@ def version_error_delta(cells: MetricCells, smoothing: float = 1.0) -> np.ndarra
     return np.nan_to_num(new_post - baseline, nan=0.0)
 
 
-def pre_error_rate(cells: MetricCells, smoothing: float = 1.0) -> np.ndarray:
+def pre_error_rate(cells: TimeSeriesCells, smoothing: float = 1.0) -> np.ndarray:
     """Pre-deploy error rate of the incumbent fleet (``baseline_pre``)."""
     return np.nan_to_num(cells.error_rate(BASELINE_PRE, smoothing), nan=0.0)
 
@@ -102,7 +102,7 @@ SCALAR_FEATURES = {
 }
 
 
-def build_scalar_features(cells: MetricCells, names: tuple[str, ...] | None = None) -> np.ndarray:
+def build_scalar_features(cells: TimeSeriesCells, names: tuple[str, ...] | None = None) -> np.ndarray:
     """Stack the requested per-instance scalar features into ``(N, k)``. Must be computed on the
     full 5-channel cells (before ``apply_channels``), since the builders read hits and errors."""
     n = len(cells.instance_ids)
@@ -119,20 +119,20 @@ def build_scalar_features(cells: MetricCells, names: tuple[str, ...] | None = No
 
 
 def post_buckets(subtask: str) -> int:
-    return round(FD_SUBTASKS[subtask] / FD_METRICS_INTERVAL)
+    return round(FD_SUBTASKS[subtask] / FD_TIME_SERIES_INTERVAL_SECONDS)
 
 
 def default_pre_buckets() -> int:
-    return round(FD_W_PRE_SECONDS / FD_METRICS_INTERVAL)
+    return round(FD_W_PRE_SECONDS / FD_TIME_SERIES_INTERVAL_SECONDS)
 
 
-def build_metric_cells(
+def build_time_series_cells(
     labels_df: pd.DataFrame,
-    metrics_df: pd.DataFrame,
+    time_series_df: pd.DataFrame,
     subtask: str,
     n_pre: int | None = None,
-) -> MetricCells:
-    """Build the version-contrast 3-cell metric representation for every labelled instance.
+) -> TimeSeriesCells:
+    """Build the version-contrast 3-cell time-series representation for every labelled instance.
     ``n_pre`` caps the pre-window to its last ``n_pre`` buckets before T0 (e.g. 90 = last 15min),
     ``None`` uses the full W_pre."""
     n_pre = n_pre or default_pre_buckets()
@@ -140,7 +140,7 @@ def build_metric_cells(
 
     target_version = dict(zip(labels_df["instance_id"], labels_df["target_version"]))
     # sort=False: row order comes from labels_df below, so skip pandas' group-key sort.
-    grouped = {iid: g for iid, g in metrics_df.groupby("instance_id", sort=False)}
+    grouped = {iid: g for iid, g in time_series_df.groupby("instance_id", sort=False)}
 
     instance_ids = labels_df["instance_id"].tolist()
     n = len(instance_ids)
@@ -180,7 +180,7 @@ def build_metric_cells(
             present[i, 2] = True
 
     labels = labels_df["label"].astype(int).to_numpy()
-    return MetricCells(
+    return TimeSeriesCells(
         instance_ids=instance_ids,
         baseline_pre=baseline_pre,
         baseline_post=baseline_post,

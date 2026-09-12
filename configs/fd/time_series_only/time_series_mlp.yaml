@@ -3,7 +3,7 @@ subtask: FD-5m
 experiment_name: main
 seed: 42
 model:
-  architecture: metric_mlp
+  architecture: time_series_mlp
   loss: weighted_bce
   args:
     hidden_dims: []

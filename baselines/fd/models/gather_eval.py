@@ -11,7 +11,7 @@ class FDGatherEvalMixin:
     """
 
     def _flush_embedding_caches(self) -> None:
-        pass  # overridden by classifiers with a frozen-encoder embedding cache (trace / metric+trace)
+        pass  # overridden by classifiers with a frozen-encoder embedding cache (trace / trace+time-series)
 
     # The train metrics below are an ONLINE diagnostic (train mode, dropout on, pre-optimizer update), so
     # they UNDERstate the train-vs-val gap: train >> val confirms overfitting, train ~= val is INCONCLUSIVE.
@@ -78,7 +78,7 @@ class FDGatherEvalMixin:
         self._predict_accum = {"instance_ids": [], "scores": []}
 
     def on_predict_epoch_end(self) -> None:
-        # Persist a frozen encoder's just-embedded test traces (no-op for metric / cached encoders).
+        # Persist a frozen encoder's just-embedded test traces (no-op for time-series / cached encoders).
         self._flush_embedding_caches()
         # DDP: gather + dedup by instance_id so every rank holds the full prediction set (padding
         # duplicates dedup away). No-op on a single device. train.py:_result reads _last_predict_df.

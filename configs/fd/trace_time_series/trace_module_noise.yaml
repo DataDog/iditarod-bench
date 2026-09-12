@@ -2,15 +2,20 @@ task: fd
 subtask: FD-1m
 experiment_name: main
 seed: 42
+run_name_suffix: fixed-block-noise
+# Fixed-block negative control using GIN's optimization recipe. A lightweight handcrafted encoder only
+# fixes the block width; its emitted cross-cell block is replaced with deterministic per-instance noise.
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard
-    trace_norm: layernorm
-    trace_proj_dim: 25
+    time_series_norm: standard   # batch-independent at GIN's small per-rank batch size
+    trace_norm: batchnorm
+    trace_proj_dim: null    # soedge50 is already 25-wide: 25 x 2 contrast cells = 50 emitted columns
+    trace_block_noise: true
+    trace_branch_l1: 0.0
     set_pool: sort
     set_pool_top_k: 128
     set_pool_side: upper
@@ -19,37 +24,20 @@ model:
     tail_exceedance_q: [0.05, 0.95]
     tail_exceedance_side: ["<", ">"]
     tail_exceedance_level_agg: mean
-    tail_exceedance_tau: 0.1
-    trace_chunk_size: 4
+    tail_exceedance_tau: 0.0
+    trace_chunk_size: 4096
 trace_encoder:
-  encoder_type: graph
-  model_name: pace
-  gnn_hidden_dim: 128
-  gnn_output_dim: 128
-  gnn_num_layers: 3
-  gnn_dropout: 0.1
-  gnn_extra_args:
-    num_heads: 8
-    max_n: 1001
-    ff_mult: 1
-  compute_pace_struct: true
-  make_undirected: false
-  use_vn: false
-  pooling: mean
-  embed_features: [service, operation_name, resource_name]
-  embed_dim: 32
-  onehot_features: [status, span_kind, type, language]
-  numerical_features: [duration, start_time]
-  numerical_normalization: [log1p, graph_minmax]
+  encoder_type: vector
+  model_name: handcrafted
+  feature_set: soedge50
 trainer:
   max_epochs: 100
   optimizer: adamw
-  lr: 0.00001
-  batch_size: 1
+  lr: 0.003
+  batch_size: 4
   weight_decay: 0.5
-  accumulate_grad_batches: 128
+  accumulate_grad_batches: 32
   precision: 32-true
-  gradient_clip_val: 1.0
   devices: 8
   scheduler: none
   monitor: none

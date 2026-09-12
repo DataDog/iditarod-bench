@@ -7,7 +7,7 @@ import yaml
 from baselines.config import load_config
 
 ROOT = Path(__file__).parents[3]
-BASE_DIR = ROOT / "configs/fd/metric_trace"
+BASE_DIR = ROOT / "configs/fd/trace_time_series"
 ABLATION_DIR = ROOT / "configs/fd/ablations"
 MODELS = {
     "dagformer",
@@ -65,7 +65,7 @@ def test_ablation_changes_only_the_pool_cross_cell_and_experiment(variant, model
         args["set_pool_dropout"] = 0.1
 
     assert candidate == expected
-    assert candidate["model"]["architecture"] == "metric_trace"
+    assert candidate["model"]["architecture"] == "trace_time_series"
 
 
 def _load(path: Path) -> dict:

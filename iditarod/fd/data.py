@@ -4,7 +4,7 @@ import pandas as pd
 
 from iditarod.config import (
     FD_LABELS_DIR,
-    FD_METRICS_DIR,
+    FD_TIME_SERIES_DIR,
     FD_SUBTASKS,
     FD_TRACES_DIR,
     TEST_FILE,
@@ -12,7 +12,7 @@ from iditarod.config import (
 )
 from iditarod.io import read_parquet
 
-METRICS_FILE = "metrics.parquet"
+TIME_SERIES_FILE = "time_series.parquet"
 
 
 def load_fd_data(
@@ -22,11 +22,11 @@ def load_fd_data(
     data_root: str | Path | None = None,
     download: bool = True,
 ) -> dict[str, pd.DataFrame]:
-    """Load FD labels and metrics for one subtask from a local/public tree.
+    """Load FD labels and time series for one subtask from a local/public tree.
 
     Missing files are read directly from anonymous S3 unless ``download=False``.
     No raw files are cached. Traces are loaded separately, per instance, and never
-    fetched here, since metric-based baselines only need labels + metrics.
+    fetched here, since time-series baselines only need labels and time series.
     """
     _validate_subtask(subtask)
 
@@ -46,13 +46,13 @@ def load_fd_data(
     test_df = read(FD_LABELS_DIR, TEST_FILE)
     print(f"  labels test:  {len(test_df):>6,} instances")
 
-    metrics_df = read(FD_METRICS_DIR, METRICS_FILE)
-    print(f"  metrics:      {len(metrics_df):>6,} (instance, version) series")
+    time_series_df = read(FD_TIME_SERIES_DIR, TIME_SERIES_FILE)
+    print(f"  time series:  {len(time_series_df):>6,} (instance, version) series")
 
     return {
         "train_labels": train_df,
         "test_labels": test_df,
-        "metrics": metrics_df,
+        "time_series": time_series_df,
     }
 
 

@@ -247,6 +247,6 @@ def test_fd_multimodal_datamodule_forwards_local_root_to_both_modalities(tmp_pat
         data_root=tmp_path / "manual",
         download=False,
     )
-    for component in (dm.trace_dm, dm.metric_dm):
+    for component in (dm.trace_dm, dm.time_series_dm):
         assert component.data_root == tmp_path / "manual"
         assert component.download is False

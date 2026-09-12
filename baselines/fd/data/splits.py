@@ -5,7 +5,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 
 from iditarod.config import FD_SUBTASKS
 
-# Canary version-contrast cells, shared by every FD modality (metric, trace, ...).
+# Canary version-contrast cells, shared by every FD modality (time series, trace, ...).
 BASELINE_PRE = "baseline_pre"
 BASELINE_POST = "baseline_post"
 NEW_POST = "new_post"
@@ -60,7 +60,7 @@ def temporal_val_split(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Val = the last ``val_weeks`` of the train window by ``t0``, optionally downsampling val
     negatives to ``downsample_neg_rate`` (a raw temporal val is positive-starved)."""
-    # Deterministic (stable t0/instance_id order + fixed seed) so the metric and trace
+    # Deterministic (stable t0/instance_id order + fixed seed) so the time-series and trace
     # datamodules produce identical splits, which the fusion datamodule asserts.
     df = train_labels.sort_values(["t0", "instance_id"]).reset_index(drop=True)
     cutoff = df["t0"].max() - val_weeks * _SECONDS_PER_WEEK

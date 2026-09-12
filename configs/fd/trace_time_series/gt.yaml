@@ -3,13 +3,13 @@ subtask: FD-1m
 experiment_name: main
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard
-    trace_norm: layernorm
+    time_series_norm: standard
+    trace_norm: batchnorm
     trace_proj_dim: 25
     set_pool: sort
     set_pool_top_k: 128
@@ -20,27 +20,20 @@ model:
     tail_exceedance_side: ["<", ">"]
     tail_exceedance_level_agg: mean
     tail_exceedance_tau: 0.1
-    trace_chunk_size: 4
-    chunk_checkpointing: true
+    trace_chunk_size: 4096
 trace_encoder:
   encoder_type: graph
-  model_name: dagformer
+  model_name: gt
   gnn_hidden_dim: 128
   gnn_output_dim: 128
-  gnn_num_layers: 4
-  gnn_dropout: 0.1
+  gnn_num_layers: 10
+  gnn_dropout: 0.0
   gnn_extra_args:
     num_heads: 8
-    k_hop: 3
-    gnn_type: gin
-    ff_mult: 2
-    batch_norm: true
-    undirected_extractor: true
-    degree_scaler: false
-    use_dagpe: true
-    max_depth: 1024
-  compute_dag_struct: true
-  make_undirected: false
+    lap_eig_k: 8
+    normalization: layernorm
+  lap_eig_k: 8
+  make_undirected: true
   use_vn: false
   pooling: mean
   embed_features: [service, operation_name, resource_name]
@@ -51,12 +44,11 @@ trace_encoder:
 trainer:
   max_epochs: 100
   optimizer: adamw
-  lr: 0.0003
-  batch_size: 1
+  lr: 0.0007
+  batch_size: 4
   weight_decay: 0.5
-  accumulate_grad_batches: 128
+  accumulate_grad_batches: 32
   precision: bf16-mixed
-  gradient_clip_val: 1.0
   devices: 8
   scheduler: none
   monitor: none

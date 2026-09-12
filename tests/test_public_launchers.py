@@ -167,7 +167,7 @@ def test_execution_matches_exhaustive_dry_run_and_stops_on_failure(
         ("tr", ["--B", "--dry-run"]),
         ("fd", ["--subtask", "--offline"]),
         ("tr", ["zeroshot", "configs/tr/zeroshot/bm25.yaml", "1"]),
-        ("fd", ["metric_only", "configs/fd/metric_only/lightgbm.yaml", "FD-30s"]),
+        ("fd", ["time_series_only", "configs/fd/time_series_only/lightgbm.yaml", "FD-30s"]),
         ("ep", ["configs/ep/handcrafted.yaml"]),
         ("lb", ["configs/lb/handcrafted.yaml"]),
         ("tr", ["--subtask", "FD-1m"]),

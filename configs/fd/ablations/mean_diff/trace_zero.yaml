@@ -5,12 +5,12 @@ seed: 42
 # Zero-valued analogue of trace_noise: every trace receives a 25D all-zero
 # vector and then follows the same pool and cross-cell path as a real encoder.
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: batchnorm
+    time_series_norm: batchnorm
     trace_norm: batchnorm
     trace_proj_dim: null
     set_pool: mean

@@ -10,10 +10,10 @@ from sklearn.metrics import average_precision_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from baselines.fd.data.metric_cells import (
+from baselines.fd.data.time_series_cells import (
     ERRORS_IDX,
     HITS_IDX,
-    MetricCells,
+    TimeSeriesCells,
     pre_error_rate,
     version_error_delta,
 )
@@ -21,20 +21,20 @@ from baselines.fd.data.splits import CELLS
 
 logger = logging.getLogger(__name__)
 
-def version_error_delta_predict(cells: MetricCells, smoothing: float = 1.0) -> pd.DataFrame:
+def version_error_delta_predict(cells: TimeSeriesCells, smoothing: float = 1.0) -> pd.DataFrame:
     """Score = ``version_error_delta``."""
     return pd.DataFrame({"instance_id": cells.instance_ids, "score": version_error_delta(cells, smoothing)})
 
 
-def pre_error_rate_predict(cells: MetricCells, smoothing: float = 1.0) -> pd.DataFrame:
+def pre_error_rate_predict(cells: TimeSeriesCells, smoothing: float = 1.0) -> pd.DataFrame:
     """Score = ``pre_error_rate``."""
     return pd.DataFrame({"instance_id": cells.instance_ids, "score": pre_error_rate(cells, smoothing)})
 
 
 def lightgbm_predict(
-    train_cells: MetricCells,
-    eval_cells: MetricCells,
-    val_cells: MetricCells | None = None,
+    train_cells: TimeSeriesCells,
+    eval_cells: TimeSeriesCells,
+    val_cells: TimeSeriesCells | None = None,
     params: dict | None = None,
     features: list[str] | None = None,
 ) -> pd.DataFrame:
@@ -68,9 +68,9 @@ def lightgbm_predict(
 
 
 def logreg_predict(
-    train_cells: MetricCells,
-    eval_cells: MetricCells,
-    val_cells: MetricCells | None = None,
+    train_cells: TimeSeriesCells,
+    eval_cells: TimeSeriesCells,
+    val_cells: TimeSeriesCells | None = None,
     params: dict | None = None,
     features: list[str] | None = None,
 ) -> pd.DataFrame:
@@ -115,19 +115,19 @@ def logreg_predict(
 _DEFAULT_FEATURES = ("cells",)
 
 
-def _raw_cells(cells: MetricCells) -> np.ndarray:
+def _raw_cells(cells: TimeSeriesCells) -> np.ndarray:
     """Every cell flattened to one column per (channel, time bucket), full-resolution.
     NaNs (empty latency buckets) are kept - LightGBM handles them natively."""
     parts = [cells.baseline_pre, cells.baseline_post, cells.new_post]
     return np.concatenate([p.reshape(p.shape[0], -1) for p in parts], axis=1)
 
 
-def _cell_error_rates(cells: MetricCells) -> np.ndarray:
+def _cell_error_rates(cells: TimeSeriesCells) -> np.ndarray:
     """Per-cell error rate, ``(N, 3)`` (baseline_pre, baseline_post, new_post), NaN where absent."""
     return np.column_stack([cells.error_rate(c) for c in CELLS])
 
 
-def _cells_error_rate(cells: MetricCells) -> np.ndarray:
+def _cells_error_rate(cells: TimeSeriesCells) -> np.ndarray:
     """Per-bucket error rate ``errors[t]/hits[t]`` as a univariate series per cell, concatenated.
     NaN where a bucket has no traffic (hits == 0). No latency, no raw counts."""
     parts = []
@@ -137,7 +137,7 @@ def _cells_error_rate(cells: MetricCells) -> np.ndarray:
     return np.concatenate(parts, axis=1)
 
 
-def _cells_hits_errors(cells: MetricCells) -> np.ndarray:
+def _cells_hits_errors(cells: TimeSeriesCells) -> np.ndarray:
     """Raw hits + errors count series per cell, flattened (no latency channels)."""
     parts = [arr[:, [HITS_IDX, ERRORS_IDX], :].reshape(arr.shape[0], -1)
              for arr in (cells.baseline_pre, cells.baseline_post, cells.new_post)]
@@ -155,7 +155,7 @@ _FEATURE_BUILDERS = {
 }
 
 
-def _features(cells: MetricCells, features: list[str] | None = None) -> np.ndarray:
+def _features(cells: TimeSeriesCells, features: list[str] | None = None) -> np.ndarray:
     """Concatenate the requested feature groups (``None`` -> raw ``cells``)."""
     cols = []
     for name in features or _DEFAULT_FEATURES:

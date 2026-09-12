@@ -95,7 +95,7 @@ def readme_data(tmp_path, monkeypatch):
                 )
     write(
         "fd",
-        ("FD-30s", "metrics", "metrics.parquet"),
+        ("FD-30s", "time_series", "time_series.parquet"),
         pd.DataFrame(
             {
                 "instance_id": ["i1"],
@@ -153,7 +153,7 @@ def test_readme_direct_pandas_and_loader_examples(task, readme_data):
             pd.testing.assert_frame_equal(
                 namespace["spans"], spans[["trace_id", "span_id"]]
             )
-            assert set(data) == {"train_labels", "test_labels", "metrics"}
+            assert set(data) == {"train_labels", "test_labels", "time_series"}
         else:
             pd.testing.assert_frame_equal(
                 data["train_labels"].drop(columns="source"), namespace["labels"]
@@ -373,8 +373,8 @@ def test_readme_task_tree_matches_loader_layout(task):
             "├── labels/\n"
             "│   ├── train.parquet\n"
             "│   └── test.parquet\n"
-            "├── metrics/\n"
-            "│   └── metrics.parquet\n"
+            "├── time_series/\n"
+            "│   └── time_series.parquet\n"
             "└── traces/\n"
             "    └── <instance_id>.parquet\n"
         )
@@ -384,7 +384,7 @@ def test_readme_task_tree_matches_loader_layout(task):
     if task in ("tr", "fd"):
         runs = section.split("### Run baselines", 1)[1]
         groups = ("zeroshot", "probing", "finetune") if task == "tr" else (
-            "metric_only", "trace_only", "metric_trace", "ablations",
+            "time_series_only", "trace_only", "trace_time_series", "ablations",
         )
         assert f"`configs/{task}/`" in runs
         for group in groups:

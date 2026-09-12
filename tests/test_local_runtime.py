@@ -201,7 +201,7 @@ def test_task_train_predict_artifacts_and_native_checkpoint_continuation(
                 "architecture": (
                     "dual_encoder"
                     if task == "tr"
-                    else "metric_mlp" if task == "fd" else "trace_classifier"
+                    else "time_series_mlp" if task == "fd" else "trace_classifier"
                 )
             },
             "trainer": {
@@ -385,7 +385,7 @@ socket.socket.connect = fail
     config_path = tmp_path / "recipe.yaml"
     config_path.write_text(
         yaml.safe_dump(
-            {"task": "fd", "model": {"architecture": "metric_mlp"}, "seed": 13}
+            {"task": "fd", "model": {"architecture": "time_series_mlp"}, "seed": 13}
         )
     )
     env = dict(

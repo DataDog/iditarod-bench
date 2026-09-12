@@ -3,14 +3,14 @@ subtask: FD-1m
 experiment_name: main
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard   # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
+    time_series_norm: standard   # NOT batchnorm: at 4 instances per worker a BatchNorm normalises over 4
                             # samples and its running stats are unusable, which costs ~0.10 auprc on
-                            # the metric branch alone. A fixed train scaler is batch-independent.
+                            # the time-series branch alone. A fixed train scaler is batch-independent.
     trace_norm: batchnorm
     trace_proj_dim: 25      # 25 x 2 contrast cells = 50 emitted columns, the handcrafted width, so the
                             # comparison is not confounded by a 10x wider block (256 x 2 unprojected)
@@ -26,40 +26,36 @@ model:
                                # refuses a trainable encoder in front of it. Forward is identical to 0.0.
     trace_chunk_size: 4096
 trace_encoder:
-  encoder_type: set
-  model_name: deepset
-  hidden_dim: 384
-  output_dim: 128
-  dropout: 0.1
-  phi_num_layers: 4
-  rho_num_layers: 4
-  aggregation: sum
-  embed_features: [service, operation_name, resource_name]
-  embed_dim: 32
-  onehot_features: [status, span_kind, type, language]
-  numerical_features: [duration, start_time]
-  numerical_normalization: [log1p, graph_minmax]
-  # Query-side Qwen settings are inert outside TR; keeping them here makes this block identical
-  # across every task and ablation while preserving the GIN/Qwen retrieval setup.
-  max_length: 32768
+  encoder_type: language
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+  freeze: true
+  max_length: 256
   chunking: true
-  chunk_size: 32768
-  overlap: 256
-  token_pool: last
+  chunk_size: 256
+  overlap: 64
+  # Overflow tokenization materializes every chunk in a CPU batch. Keep this deliberately small:
+  # the former implicit batch of 5000 drove individual cache builders above 300 GB RSS.
+  tokenizer_batch_size: 8
+  token_pool: mean
   doc_pool: weighted_mean
-  max_forward_batch: 1
-  attn_implementation: flash_attention_2
+  batching_strategy: chunk_balanced
+  max_forward_batch: 32
+  gradient_checkpointing: false
+  use_embedding_cache: true
+  # The capped FD-10m cache is ~307 MiB/rank in float32. Keeping it in CPU RAM lets the frozen FD
+  # path bypass token-store reads/collation entirely on cache hits; mmap remains the global default.
+  embedding_cache_residency: memory
 trainer:
   max_epochs: 100
   optimizer: adamw
-  lr: 0.003                  # gin's measured optimum: 0.286 mean auprc against 0.255 at lr 0.03
-  batch_size: 4              # a graph encoder cannot hold 1024 instances, so accumulation restores it
+  lr: 0.003
+  batch_size: 4
   weight_decay: 0.5
   # 8 ranks x 4 = 32 per micro-step, so a 446-instance epoch is 14 micro-batches PER RANK. Lightning
   # divides the loss by accumulate_grad_batches whatever the real count, so 32 keeps BOTH the one
   # optimizer step per epoch AND the handcrafted recipe's update size.
   accumulate_grad_batches: 32
-  precision: 32-true
+  precision: bf16-mixed
   devices: 8
   scheduler: none
   monitor: none              # best = last, the handcrafted recipe

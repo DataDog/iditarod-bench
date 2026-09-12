@@ -214,7 +214,7 @@ class FDTraceModule(nn.Module):
 
     def grad_norms(self) -> dict[str, float]:
         """Per-stage gradient L2, which is what separates a live straight-through gradient from a dead
-        one: the loss can keep moving on the metric branch while this branch receives exactly nothing."""
+        one: the loss can keep moving on the time-series branch while this branch receives exactly nothing."""
         return {"trace_encoder": group_grad_norm(self.encoder),
                 "trace_proj": group_grad_norm(self.trace_proj),
                 "set_pool": sum(group_grad_norm(p) for p in self.set_pool.values())}

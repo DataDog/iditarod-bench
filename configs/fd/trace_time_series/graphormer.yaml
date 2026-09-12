@@ -3,13 +3,13 @@ subtask: FD-1m
 experiment_name: main
 seed: 42
 model:
-  architecture: metric_trace
+  architecture: trace_time_series
   loss: weighted_bce
   args:
     hidden_dims: []
     input_norm: true
-    metric_norm: standard
-    trace_norm: batchnorm
+    time_series_norm: standard
+    trace_norm: layernorm
     trace_proj_dim: 25
     set_pool: sort
     set_pool_top_k: 128
@@ -20,23 +20,24 @@ model:
     tail_exceedance_side: ["<", ">"]
     tail_exceedance_level_agg: mean
     tail_exceedance_tau: 0.1
-    trace_chunk_size: 4096
+    trace_chunk_size: 4
 trace_encoder:
   encoder_type: graph
-  model_name: dagnn
-  gnn_hidden_dim: 128
-  gnn_output_dim: 128
-  gnn_num_layers: 2
+  model_name: graphormer
+  gnn_hidden_dim: 768
+  gnn_output_dim: 768
+  gnn_num_layers: 12
   gnn_dropout: 0.1
   gnn_extra_args:
-    bidirectional: true
-    agg: attn_h
-    readout_pool: max
-    readout_include_input: false
-  compute_topo_depth: true
-  make_undirected: false
-  use_vn: false
-  pooling: mean
+    num_heads: 16
+    attention_dropout: 0.1
+    ffn_dim: 768
+    max_spatial_distance: 20
+    max_in_degree: 1
+    max_out_degree: 64
+  make_undirected: true
+  use_vn: true
+  pooling: vn
   embed_features: [service, operation_name, resource_name]
   embed_dim: 32
   onehot_features: [status, span_kind, type, language]
@@ -45,11 +46,12 @@ trace_encoder:
 trainer:
   max_epochs: 100
   optimizer: adamw
-  lr: 0.003
-  batch_size: 4
+  lr: 0.00001
+  batch_size: 1
   weight_decay: 0.5
-  accumulate_grad_batches: 32
-  precision: bf16-mixed
+  accumulate_grad_batches: 128
+  precision: 32-true
+  gradient_clip_val: 1.0
   devices: 8
   scheduler: none
   monitor: none

@@ -23,9 +23,9 @@ RUNNERS = {
     "version_error_delta": "_run_predict",
     "logreg": "_run_predict",
     "lightgbm": "_run_predict",
-    "metric_mlp": "_run_lightning_fd",
+    "time_series_mlp": "_run_lightning_fd_time_series",
     "traces": "_run_lightning_fd_traces",
-    "metric_trace": "_run_lightning_fd_metric_trace",
+    "trace_time_series": "_run_lightning_fd_trace_time_series",
 }
 
 
@@ -83,7 +83,7 @@ def local_fd_data(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         frame.to_parquet(path, index=False)
 
-    metrics = []
+    time_series = []
     for split, indices in (("train", range(40)), ("test", range(40, 52))):
         labels = []
         for i in indices:
@@ -95,7 +95,7 @@ def local_fd_data(tmp_path):
                                target_version="new", t0=t0))
             for version in ("old", "new"):
                 errors = float(8 * (i % 2) if version == "new" else 1)
-                metrics.append(dict(instance_id=iid, version=version, t0_index=5,
+                time_series.append(dict(instance_id=iid, version=version, t0_index=5,
                                     target=[[10.0] * 8, [errors] * 8, [1.0] * 8,
                                             [2.0] * 8, [3.0] * 8]))
             spans = []
@@ -110,19 +110,19 @@ def local_fd_data(tmp_path):
                 ))
             write(("traces", f"{iid}.parquet"), pd.DataFrame(spans))
         write(("labels", f"{split}.parquet"), pd.DataFrame(labels))
-    write(("metrics", "metrics.parquet"), pd.DataFrame(metrics))
+    write(("time_series", "time_series.parquet"), pd.DataFrame(time_series))
     return root
 
 
 @pytest.mark.parametrize(
     "recipe,modality",
     [
-        ("metric_only/majority", None),
-        ("metric_only/logreg", None),
-        ("metric_only/lightgbm", None),
-        ("metric_only/metric_mlp", "metric"),
+        ("time_series_only/majority", None),
+        ("time_series_only/logreg", None),
+        ("time_series_only/lightgbm", None),
+        ("time_series_only/time_series_mlp", "time_series"),
         ("trace_only/stv", "trace"),
-        ("metric_trace/stv", "metric_trace"),
+        ("trace_time_series/stv", "trace_time_series"),
     ],
 )
 def test_cli_real_fd_predictions_and_modality(recipe, modality, local_fd_data, tmp_path):
@@ -180,7 +180,7 @@ runpy.run_module('baselines', run_name='__main__')
         checkpoint = torch.load(checkpoint_path, weights_only=False, map_location="cpu")
         assert checkpoint["hyper_parameters"]["modality"] == modality
         has_trace = any(key.startswith("trace.") for key in checkpoint["state_dict"])
-        assert has_trace == (modality != "metric")
+        assert has_trace == (modality != "time_series")
         assert (output / "history.csv").is_file()
         assert (output / "metrics_last.csv").is_file()
         selection = next(

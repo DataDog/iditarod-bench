@@ -2,8 +2,8 @@ task: fd
 subtask: FD-1m
 experiment_name: main
 seed: 42
-# Trace-only ablation: architecture `traces` builds no metric branch at all, so the score is what
-# the trace representation predicts on its own. metric_norm and input_norm are dropped as they
+# Trace-only ablation: architecture `traces` builds no time-series branch at all, so the score is what
+# the trace representation predicts on its own. time_series_norm and input_norm are dropped as they
 # have no object here.
 model:
   architecture: traces
