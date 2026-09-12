@@ -34,81 +34,63 @@ Datasets are hosted for review purposes at https://iditarod-iclr-27.s3.us-east-1
 
 ```text
 iditarod-iclr-27/
-├── ErrorPattern/
-│   └── v0.4.0/
-│       ├── datadog/
-│       │   ├── labels/
-│       │   │   ├── train.parquet
-│       │   │   └── test.parquet
-│       │   └── traces/
-│       │       └── traces.parquet
-│       └── uber/
-│           ├── labels/
-│           │   ├── train.parquet
-│           │   └── test.parquet
-│           └── traces/
-│               └── traces.parquet
-├── LatencyBottleneck/
-│   └── v0.2.2/
-│       ├── datadog/
-│       │   ├── labels/
-│       │   │   ├── train.parquet
-│       │   │   └── test.parquet
-│       │   └── traces/
-│       │       └── traces.parquet
-│       └── uber/
-│           ├── labels/
-│           │   ├── train.parquet
-│           │   └── test.parquet
-│           └── traces/
-│               └── traces.parquet
-├── TraceRetrieval/
-│   └── v0.2.3/
-│       ├── corpus/
-│       │   └── traces.parquet
-│       ├── queries/
-│       │   └── queries.parquet
-│       └── qrels/
-│           ├── B1/
-│           │   ├── train.parquet
-│           │   └── test.parquet
-│           └── B3/
-│               ├── train.parquet
-│               └── test.parquet
-└── FaultyDeployment/
-    └── v0.7.0/
-        ├── FD-30s/
-        │   ├── labels/
-        │   │   ├── train.parquet
-        │   │   └── test.parquet
-        │   ├── time_series/
-        │   │   └── time_series.parquet
-        │   └── traces/
-        │       └── <instance_id>.parquet
-        ├── FD-1m/
-        │   ├── labels/
-        │   │   ├── train.parquet
-        │   │   └── test.parquet
-        │   ├── time_series/
-        │   │   └── time_series.parquet
-        │   └── traces/
-        │       └── <instance_id>.parquet
-        ├── FD-5m/
-        │   ├── labels/
-        │   │   ├── train.parquet
-        │   │   └── test.parquet
-        │   ├── time_series/
-        │   │   └── time_series.parquet
-        │   └── traces/
-        │       └── <instance_id>.parquet
-        └── FD-10m/
-            ├── labels/
-            │   ├── train.parquet
-            │   └── test.parquet
-            ├── time_series/
-            │   └── time_series.parquet
-            └── traces/
-                └── <instance_id>.parquet
+├── ErrorPattern/v0.4.0/
+│   ├── datadog/
+│   │   ├── labels/
+│   │   │   ├── train.parquet
+│   │   │   └── test.parquet
+│   │   └── traces/traces.parquet
+│   └── uber/
+│       ├── labels/
+│       │   ├── train.parquet
+│       │   └── test.parquet
+│       └── traces/traces.parquet
+├── LatencyBottleneck/v0.2.2/
+│   ├── datadog/
+│   │   ├── labels/
+│   │   │   ├── train.parquet
+│   │   │   └── test.parquet
+│   │   └── traces/traces.parquet
+│   └── uber/
+│       ├── labels/
+│       │   ├── train.parquet
+│       │   └── test.parquet
+│       └── traces/traces.parquet
+├── TraceRetrieval/v0.2.3/
+│   ├── corpus/traces.parquet
+│   ├── queries/queries.parquet
+│   └── qrels/
+│       ├── B1/
+│       │   ├── train.parquet
+│       │   └── test.parquet
+│       └── B3/
+│           ├── train.parquet
+│           └── test.parquet
+└── FaultyDeployment/v0.7.0/
+    ├── FD-30s/
+    │   ├── labels/
+    │   │   ├── train.parquet
+    │   │   └── test.parquet
+    │   ├── time_series/time_series.parquet
+    │   └── traces/<instance_id>.parquet
+    ├── FD-1m/
+    │   ├── labels/
+    │   │   ├── train.parquet
+    │   │   └── test.parquet
+    │   ├── time_series/time_series.parquet
+    │   └── traces/<instance_id>.parquet
+    ├── FD-5m/
+    │   ├── labels/
+    │   │   ├── train.parquet
+    │   │   └── test.parquet
+    │   ├── time_series/time_series.parquet
+    │   └── traces/<instance_id>.parquet
+    └── FD-10m/
+        ├── labels/
+        │   ├── train.parquet
+        │   └── test.parquet
+        ├── time_series/time_series.parquet
+        └── traces/<instance_id>.parquet
 ```
 
 #### Read one file

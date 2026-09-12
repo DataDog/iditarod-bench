@@ -354,7 +354,8 @@ def test_readme_package_calls_use_named_valid_arguments():
 def test_readme_bucket_overview_contains_task_roots_in_reading_order():
     trees = re.findall(r"```text\n(.*?)```", DATASETS, re.DOTALL)
     assert len(trees) == 1 and trees[0].startswith(f"{PUBLIC_DATA_BUCKET}/\n")
-    assert re.findall(r"^[├└]── ([^/]+)/$", trees[0], re.MULTILINE) == [
+    assert len(trees[0].rstrip().splitlines()) == 58
+    assert re.findall(r"^[├└]── ([^/]+)/", trees[0], re.MULTILINE) == [
         TASK_PREFIXES[task].split("/")[0] for task in ("ep", "lb", "tr", "fd")
     ]
     assert re.findall(r"^## (EP|LB|TR|FD):", README, re.MULTILINE) == [
