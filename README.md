@@ -30,7 +30,7 @@ Optional FlashAttention is available with `uv sync --locked --group gpu` in a co
 
 ### Datasets
 
-Datasets are hosted for review purposes at https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/ (about 439 GB).
+Datasets are hosted for review purposes at https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/ (about 356 GB).
 
 ```text
 iditarod-iclr-27/
