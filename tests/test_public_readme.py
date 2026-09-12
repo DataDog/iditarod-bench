@@ -93,7 +93,14 @@ def readme_data(tmp_path, monkeypatch):
                     (source, "labels", f"{split}.parquet"),
                     pd.DataFrame({"trace_id": [f"{source}-{split}"], "label": [label]}),
                 )
-    write("ep", ("datadog", "traces", "traces.parquet"), spans)
+    intrinsic_spans = {}
+    for source in ("datadog", "uber"):
+        source_spans = spans.copy()
+        source_spans["trace_id"] = [f"{source}-train", f"{source}-test"]
+        source_spans["span_id"] = [f"{source}-s1", f"{source}-s2"]
+        intrinsic_spans[source] = source_spans
+        for task in ("ep", "lb"):
+            write(task, (source, "traces", "traces.parquet"), source_spans)
     write(
         "fd",
         ("FD-30s", "time_series", "time_series.parquet"),
@@ -128,11 +135,11 @@ def readme_data(tmp_path, monkeypatch):
     monkeypatch.setattr(io.fs, "S3FileSystem", anonymous_s3)
     monkeypatch.setattr(pd.io.common, "urlopen", https)
     monkeypatch.chdir(working)
-    return working, spans, https_requests, s3_options
+    return working, spans, intrinsic_spans, https_requests, s3_options
 
 
-def test_readme_central_direct_https_example(readme_data):
-    working, spans, https_requests, s3_options = readme_data
+def test_readme_central_direct_python_example(readme_data):
+    working, _, intrinsic_spans, https_requests, s3_options = readme_data
     section = DATASETS.split("#### Read one file", 1)[1].split(
         "#### Download everything", 1
     )[0]
@@ -142,7 +149,7 @@ def test_readme_central_direct_https_example(readme_data):
         language, code = code_blocks(section)[0]
         assert language == "python"
         exec(compile(code, "README-direct-file", "exec"), namespace)
-        pd.testing.assert_frame_equal(namespace["traces"], spans)
+        pd.testing.assert_frame_equal(namespace["traces"], intrinsic_spans["datadog"])
         assert not list(working.iterdir())
     assert len(https_requests) == 2 and https_requests[0] == https_requests[1]
     assert not s3_options
@@ -150,7 +157,7 @@ def test_readme_central_direct_https_example(readme_data):
 
 @pytest.mark.parametrize("task", ["tr", "fd", "ep", "lb"])
 def test_readme_loader_examples(task, readme_data):
-    working, spans, https_requests, s3_options = readme_data
+    working, spans, intrinsic_spans, https_requests, s3_options = readme_data
     section = (
         task_section(task)
         .split("### Load dataset", 1)[1]
@@ -173,9 +180,7 @@ def test_readme_loader_examples(task, readme_data):
             assert data["train_labels"].to_dict("records") == [
                 {"instance_id": "i1", "label": 1}
             ]
-            pd.testing.assert_frame_equal(
-                namespace["spans"], spans[["trace_id", "span_id"]]
-            )
+            pd.testing.assert_frame_equal(namespace["spans"], spans)
             assert set(data) == {"train_labels", "test_labels", "time_series"}
         else:
             label = "isolated" if task == "ep" else "has_bottleneck"
@@ -183,18 +188,25 @@ def test_readme_loader_examples(task, readme_data):
                 {"trace_id": "datadog-train", "label": label, "source": "datadog"}
             ]
             assert data["test_labels"]["source"].tolist() == ["datadog", "uber"]
-            assert set(data) == {"train_labels", "test_labels"}
+            pd.testing.assert_frame_equal(
+                data["traces"],
+                pd.concat(intrinsic_spans.values(), ignore_index=True),
+            )
+            assert set(data) == {"train_labels", "test_labels", "traces"}
         assert not list(working.iterdir())
     assert not https_requests
-    assert len(s3_options) == (8 if task in ("tr", "fd") else 6)
+    assert len(s3_options) == (8 if task in ("tr", "fd") else 10)
 
 
 def test_readme_centralizes_public_data_access():
     assert README.startswith("# Iditarod\n")
-    assert README.count("Files can be read individually over HTTPS. For example:") == 1
+    assert README.count("Individual files can be read directly from Python:") == 1
+    assert "Files can be read individually over HTTPS" not in README
     assert "All files in this tree can be read directly" not in README
     assert "available directly through pandas" not in README
     assert "The full bucket is about **356 GB**" in DATASETS
+    assert "you can download it (without any AWS credentials)" in DATASETS
+    assert "\n\n\n" not in README
     assert (
         "aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ "
         "--no-sign-request"

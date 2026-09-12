@@ -113,7 +113,7 @@ iditarod-iclr-27/
 
 #### Read one file
 
-Files can be read individually over HTTPS. For example:
+Individual files can be read directly from Python:
 
 ```python
 import pandas as pd
@@ -126,7 +126,7 @@ print(traces.head())
 
 #### Download everything
 
-The full bucket is about **356 GB**. If you have enough disk space and bandwidth, download it without AWS credentials:
+The full bucket is about **356 GB**. If you have enough disk space and bandwidth, you can download it (without any AWS credentials):
 
 ```bash
 aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ --no-sign-request
@@ -152,14 +152,14 @@ Classifies traces as isolated errors, propagated errors or no error. Propagation
 
 ### Load dataset
 
-`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels by default. Set `load_traces=True` to include traces:
+`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels and traces from the selected sources:
 
 ```python
 from iditarod.intrinsic.error_pattern.data import load_error_task_data
 
 data = load_error_task_data(
     task="ep", train_source="datadog", test_sources=["datadog", "uber"],
-    load_traces=False,
+    load_traces=True,
 )
 ```
 
@@ -176,14 +176,14 @@ Predicts whether a non-root critical-path span has exclusive time strictly great
 
 ### Load dataset
 
-`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels by default. Set `load_traces=True` to include traces:
+`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels and traces from the selected sources:
 
 ```python
 from iditarod.intrinsic.latency_bottleneck.data import load_latency_bottleneck_data
 
 data = load_latency_bottleneck_data(
     task="lb", train_source="datadog", test_sources=["datadog", "uber"],
-    load_traces=False,
+    load_traces=True,
 )
 ```
 
@@ -231,9 +231,7 @@ from iditarod.fd.data import load_fd_data, load_instance_traces
 
 data = load_fd_data(subtask="FD-30s")
 instance_id = str(data["train_labels"]["instance_id"].iloc[0])
-spans = load_instance_traces(
-    subtask="FD-30s", instance_id=instance_id, columns=["trace_id", "span_id"]
-)
+spans = load_instance_traces(subtask="FD-30s", instance_id=instance_id)
 ```
 
 ### Run baselines
