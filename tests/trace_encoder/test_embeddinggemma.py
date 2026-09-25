@@ -11,6 +11,7 @@ from safetensors.torch import load_file, save_file
 from torch import nn
 from transformers import Gemma3TextConfig, Gemma3TextModel
 
+from baselines.hf_revision import HF_REVISIONS
 from baselines.trace_encoder.data import language as language_data
 from baselines.trace_encoder.models.language_encoder import embeddinggemma, language
 from baselines.tr import datamodule as tr_data
@@ -116,14 +117,18 @@ def test_embeddinggemma_backbone_and_every_head_file_use_same_immutable_pin(snap
     assert encoder.model.config.use_cache is False
 
 
-@pytest.mark.parametrize("name", ["example/unpinned", "s3://private/model", "https://example/model"])
+@pytest.mark.parametrize("name", [
+    "example/unpinned", "s3://private/model", "https://example/model",
+    "sentence-transformers/all-MiniLM-L6-v2", "Qwen/Qwen3-Embedding-4B",
+])
 def test_embeddinggemma_unknown_remote_is_rejected_before_loading(name, monkeypatch):
     monkeypatch.setattr(embeddinggemma, "hf_hub_download", lambda **kw: pytest.fail("unpinned download"))
     monkeypatch.setattr(language.AutoModel, "from_pretrained", lambda *a, **kw: pytest.fail("unpinned backbone"))
     with pytest.raises(ValueError, match="no pinned revision"):
         embeddinggemma.load_embeddinggemma_head(name, torch.float32)
-    with pytest.raises(ValueError, match="no pinned revision|not remote URIs"):
-        language.LanguageEncoder(name, use_cache=False)
+    if name not in HF_REVISIONS:
+        with pytest.raises(ValueError, match="no pinned revision|not remote URIs"):
+            language.LanguageEncoder(name, use_cache=False)
 
 
 @pytest.mark.parametrize("problem", ["activation", "missing", "extra"])
@@ -290,10 +295,18 @@ def test_embeddinggemma_real_local_backbone_and_lora_gradients(tmp_path, use_lor
         assert all(p.grad is not None for p in encoder.embedding_head.parameters())
 
 
-@pytest.mark.parametrize("model_name", [MODEL, "sentence-transformers/all-MiniLM-L6-v2", "Qwen/Qwen3-Embedding-4B", "local"])
-def test_embeddinggemma_trace_and_query_tokenizer_pin_is_scoped(monkeypatch, tmp_path, model_name):
-    if model_name == "local":
-        model_name = str(tmp_path)
+@pytest.mark.parametrize("model_name", [*HF_REVISIONS, "all-MiniLM-L6-v2", "local", "~/local"])
+def test_trace_and_query_tokenizers_share_pins_or_load_local_only(monkeypatch, tmp_path, model_name):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    language.resolve_model.cache_clear()
+    if model_name in ("local", "~/local"):
+        (tmp_path / "local").mkdir()
+        resolved = str((tmp_path / "local").resolve())
+        kwargs = {"local_files_only": True}
+    else:
+        resolved = "sentence-transformers/all-MiniLM-L6-v2" if model_name == "all-MiniLM-L6-v2" else model_name
+        kwargs = {"revision": HF_REVISIONS[resolved]}
     calls = []
     def tokenizer(name, **kwargs):
         calls.append((name, kwargs))
@@ -301,8 +314,7 @@ def test_embeddinggemma_trace_and_query_tokenizer_pin_is_scoped(monkeypatch, tmp
     monkeypatch.setattr(language_data.AutoTokenizer, "from_pretrained", tokenizer)
     traces = language_data.LanguageTraceDataset(model_name, max_length=2048)
     tr_data.TRDataModule(B=1, trace_dataset=traces, query_model_name=model_name, download=False)
-    kwargs = {"revision": REVISION} if model_name == MODEL else {}
-    assert calls == [(model_name, kwargs), (model_name, kwargs)]
+    assert calls == [(resolved, kwargs), (resolved, kwargs)]
 
 
 @pytest.mark.parametrize("pool", ["mean", "last", "first", "cls"])

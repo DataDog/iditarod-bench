@@ -157,7 +157,7 @@ def test_local_roots_isolate_fitted_preprocessing_and_embeddings(
     task, tmp_path, monkeypatch
 ):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("baselines.tr.datamodule.resolve_model", lambda name: name)
+    monkeypatch.setattr("baselines.tr.datamodule.resolve_model", lambda name: str(tmp_path))
     monkeypatch.setattr(
         "baselines.tr.datamodule.AutoTokenizer.from_pretrained",
         lambda *a, **kw: Tokenizer(),

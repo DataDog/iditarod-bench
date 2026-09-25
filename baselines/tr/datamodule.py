@@ -17,9 +17,9 @@ from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoTokenizer
 
+from baselines.hf_revision import pinned_revision
 from baselines.run_utils import resolve_model
 from baselines.trace_encoder.data.dataset import TraceDataset
-from baselines.trace_encoder.models.language_encoder.embeddinggemma import EMBEDDINGGEMMA_REVISIONS
 from baselines.tr.dataset import (
     ListWiseCollator,
     ListWiseDataset,
@@ -99,10 +99,14 @@ class TRDataModule(L.LightningDataModule):
         self._query_model_name = query_model_name  # caller resolves the "same as trace encoder" default
         query_model_resolved = resolve_model(self._query_model_name)
         logger.info("Loading query tokenizer: %s", self._query_model_name)
-        tokenizer_kwargs = {}
-        if not Path(query_model_resolved).is_dir() and query_model_resolved in EMBEDDINGGEMMA_REVISIONS:
-            tokenizer_kwargs["revision"] = EMBEDDINGGEMMA_REVISIONS[query_model_resolved]
-        self._query_tokenizer = AutoTokenizer.from_pretrained(query_model_resolved, **tokenizer_kwargs)
+        if Path(query_model_resolved).is_dir():
+            self._query_tokenizer = AutoTokenizer.from_pretrained(
+                query_model_resolved, local_files_only=True
+            )
+        else:
+            self._query_tokenizer = AutoTokenizer.from_pretrained(
+                query_model_resolved, revision=pinned_revision(query_model_resolved)
+            )
         if self._query_tokenizer.pad_token is None:
             self._query_tokenizer.pad_token = self._query_tokenizer.eos_token
         self._query_pad_id = self._query_tokenizer.pad_token_id or 0

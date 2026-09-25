@@ -67,9 +67,9 @@ import pandas as pd
 import yaml
 from lightning.pytorch.utilities.rank_zero import rank_zero_only
 from torch.distributed.fsdp.wrap import size_based_auto_wrap_policy
-from transformers import AutoConfig
 
 from baselines.config import Config, local_results_dir
+from baselines.hf_revision import pinned_revision
 from iditarod.config import DEFAULT_DATA_ROOT
 
 logger = logging.getLogger(__name__)
@@ -77,7 +77,7 @@ logger = logging.getLogger(__name__)
 
 @lru_cache(maxsize=32)
 def resolve_model(model_name: str) -> str:
-    """Pass through local paths/HF IDs, retaining bare sentence-transformer names."""
+    """Resolve existing local directories or supported HF IDs without remote probes."""
     path = Path(model_name).expanduser()
     if path.is_dir():
         return str(path.resolve())
@@ -85,16 +85,11 @@ def resolve_model(model_name: str) -> str:
         raise ValueError(
             "Models must be Hugging Face IDs or local directories, not remote URIs"
         )
-    if "/" in model_name:
-        return model_name
-    # Compatibility with recipes using e.g. all-MiniLM-L6-v2 without its namespace.
-    try:
-        AutoConfig.from_pretrained(model_name)
-        return model_name
-    except OSError:
-        prefixed = f"sentence-transformers/{model_name}"
-        AutoConfig.from_pretrained(prefixed)
-        return prefixed
+    # Compatibility with the shipped bare MiniLM name, without a network lookup.
+    if model_name == "all-MiniLM-L6-v2":
+        model_name = "sentence-transformers/all-MiniLM-L6-v2"
+    pinned_revision(model_name)
+    return model_name
 
 
 def build_trainer(

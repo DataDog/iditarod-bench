@@ -8,9 +8,7 @@ from huggingface_hub import hf_hub_download
 from safetensors.torch import load_file
 from torch import nn
 
-EMBEDDINGGEMMA_REVISIONS = {
-    "google/embeddinggemma-300m": "57c266a740f537b4dc058e1b0cda161fd15afa75",
-}
+from baselines.hf_revision import pinned_revision
 
 
 def load_embeddinggemma_head(model_path: str, dtype: torch.dtype) -> nn.Sequential:
@@ -30,10 +28,11 @@ def load_embeddinggemma_head(model_path: str, dtype: torch.dtype) -> nn.Sequenti
 
 
 def _model_file(model_path: str, filename: str) -> Path:
-    if Path(model_path).is_dir():
-        return Path(model_path) / filename
-    try:
-        revision = EMBEDDINGGEMMA_REVISIONS[model_path]
-    except KeyError as exc:
-        raise ValueError(f"Remote EmbeddingGemma model {model_path!r} has no pinned revision") from exc
-    return Path(hf_hub_download(repo_id=model_path, filename=filename, revision=revision))
+    path = Path(model_path).expanduser()
+    if path.is_dir():
+        return path / filename
+    if model_path != "google/embeddinggemma-300m":
+        raise ValueError(f"Remote EmbeddingGemma model {model_path!r} has no pinned revision")
+    return Path(hf_hub_download(
+        repo_id=model_path, filename=filename, revision=pinned_revision(model_path)
+    ))

@@ -209,7 +209,7 @@ assert cli.asdict is sys.modules['dataclasses'].asdict
 assert cli.run_tr is sys.modules['baselines.tr.train'].run
 assert cli.run_fd is sys.modules['baselines.fd.train'].run
 assert cli.run_intrinsic is sys.modules['baselines.intrinsic.train'].run
-assert run_utils.AutoConfig is sys.modules['transformers'].AutoConfig
+assert not hasattr(run_utils, 'AutoConfig')  # Resolution no longer probes HF configs.
 assert 'lightgbm' not in sys.modules
 print('eager imports and cuBLAS setup passed')
 """

@@ -12,11 +12,9 @@ import torch.nn as nn
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModel
 
+from baselines.hf_revision import pinned_revision
 from baselines.run_utils import resolve_model
-from baselines.trace_encoder.models.language_encoder.embeddinggemma import (
-    EMBEDDINGGEMMA_REVISIONS,
-    load_embeddinggemma_head,
-)
+from baselines.trace_encoder.models.language_encoder.embeddinggemma import load_embeddinggemma_head
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +23,6 @@ LORA_ALPHA = 32
 LORA_DROPOUT = 0.05
 LORA_R = 16
 LORA_TARGET_MODULES = ("q_proj", "k_proj", "v_proj", "o_proj")
-_REMOTE_MODEL_REVISIONS = {
-    "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-    "Qwen/Qwen3-Embedding-4B": "5cf2132abc99cad020ac570b19d031efec650f2b",
-    **EMBEDDINGGEMMA_REVISIONS,
-}
 
 
 def build_language_encoder(model_name: str, **kwargs) -> "LanguageEncoder":
@@ -82,12 +75,14 @@ class LanguageEncoder(nn.Module):
         load_kwargs: dict = {"dtype": torch_dtype or "auto"}
         if attn_implementation is not None:
             load_kwargs["attn_implementation"] = attn_implementation
-        if not Path(resolved).is_dir():
-            try:
-                load_kwargs["revision"] = _REMOTE_MODEL_REVISIONS[resolved]
-            except KeyError as exc:
-                raise ValueError(f"Remote model {resolved!r} has no pinned revision") from exc
-        self.model = AutoModel.from_pretrained(resolved, **load_kwargs)
+        if Path(resolved).is_dir():
+            self.model = AutoModel.from_pretrained(
+                resolved, local_files_only=True, **load_kwargs
+            )
+        else:
+            self.model = AutoModel.from_pretrained(
+                resolved, revision=pinned_revision(resolved), **load_kwargs
+            )
         self.embedding_head = None
         if (
             getattr(self.model.config, "model_type", None) == "gemma3_text"
