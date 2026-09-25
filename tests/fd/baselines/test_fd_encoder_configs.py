@@ -26,7 +26,7 @@ TR_REFERENCES = {
     "deepset": "deepset",
     "set_transformer": "set_transformer",
 }
-LANGUAGE_ENCODERS = ("minilm", "qwen")
+LANGUAGE_ENCODERS = ("minilm", "qwen", "embeddinggemma")
 ALL_ENCODERS = tuple(TR_REFERENCES) + LANGUAGE_ENCODERS
 BATCH_ONE_ENCODERS = {"graphormer", "pace", "san", "dagformer"}
 
@@ -46,6 +46,7 @@ TRAINER_SHAPES = {
     "set_transformer": ("32-true", 4, 32),
     "minilm": ("bf16-mixed", 4, 32),
     "qwen": ("bf16-mixed", 4, 32),
+    "embeddinggemma": ("bf16-mixed", 4, 32),
 }
 
 TRAINER_LEARNING_RATES = {
@@ -133,8 +134,9 @@ def test_fd_encoder_trainer_is_canonical(encoder: str) -> None:
     assert trainer["precision"] == precision
     assert trainer["batch_size"] == batch_size
     assert trainer["accumulate_grad_batches"] == accumulation
-    assert trainer["devices"] == 8
-    assert trainer["devices"] * batch_size * accumulation == 1024
+    devices = 1 if encoder == "embeddinggemma" else 8
+    assert trainer["devices"] == devices
+    assert trainer["devices"] * batch_size * accumulation == 128 * devices
     assert trainer["scheduler"] == "none"
     assert trainer["monitor"] == "none"
     assert trainer["log_every_n_steps"] == 25

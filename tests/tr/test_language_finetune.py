@@ -139,6 +139,7 @@ def test_projection_stage_cache_is_run_local_and_freezes_encoder(tmp_path) -> No
     encoder = LanguageEncoder.__new__(LanguageEncoder)
     nn.Module.__init__(encoder)
     encoder.model = nn.Linear(2, 2)
+    encoder.embedding_head = None
     encoder._model_name = "test/model"
     encoder._token_pool = "mean"
     encoder._doc_pool = "mean"

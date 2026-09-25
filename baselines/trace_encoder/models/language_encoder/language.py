@@ -12,7 +12,9 @@ import torch.nn as nn
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModel
 
+from baselines.hf_revision import pinned_revision
 from baselines.run_utils import resolve_model
+from baselines.trace_encoder.models.language_encoder.embeddinggemma import load_embeddinggemma_head
 
 logger = logging.getLogger(__name__)
 
@@ -21,10 +23,6 @@ LORA_ALPHA = 32
 LORA_DROPOUT = 0.05
 LORA_R = 16
 LORA_TARGET_MODULES = ("q_proj", "k_proj", "v_proj", "o_proj")
-_REMOTE_MODEL_REVISIONS = {
-    "sentence-transformers/all-MiniLM-L6-v2": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
-    "Qwen/Qwen3-Embedding-4B": "5cf2132abc99cad020ac570b19d031efec650f2b",
-}
 
 
 def build_language_encoder(model_name: str, **kwargs) -> "LanguageEncoder":
@@ -77,12 +75,29 @@ class LanguageEncoder(nn.Module):
         load_kwargs: dict = {"dtype": torch_dtype or "auto"}
         if attn_implementation is not None:
             load_kwargs["attn_implementation"] = attn_implementation
-        if not Path(resolved).is_dir():
-            try:
-                load_kwargs["revision"] = _REMOTE_MODEL_REVISIONS[resolved]
-            except KeyError as exc:
-                raise ValueError(f"Remote model {resolved!r} has no pinned revision") from exc
-        self.model = AutoModel.from_pretrained(resolved, **load_kwargs)
+        if Path(resolved).is_dir():
+            self.model = AutoModel.from_pretrained(
+                resolved, local_files_only=True, **load_kwargs
+            )
+        else:
+            self.model = AutoModel.from_pretrained(
+                resolved, revision=pinned_revision(resolved), **load_kwargs
+            )
+        self.embedding_head = None
+        if (
+            getattr(self.model.config, "model_type", None) == "gemma3_text"
+            and getattr(self.model.config, "use_bidirectional_attention", False)
+        ):
+            if token_pool != "mean":
+                raise ValueError("EmbeddingGemma requires token_pool='mean'")
+            # This is the transformer's autoregressive KV cache, unused for full-sequence
+            # embeddings. The frozen embedding cache is configured separately below.
+            self.model.config.use_cache = False
+            self.embedding_head = load_embeddinggemma_head(resolved, self.model.dtype)
+            if use_lora:
+                self.embedding_head.requires_grad_(False)
+            if self.embedding_head[-1].out_features != self.model.config.hidden_size:
+                raise ValueError("EmbeddingGemma projection width must match hidden_size")
         if use_lora:
             self.model = get_peft_model(
                 self.model,
@@ -126,13 +141,15 @@ class LanguageEncoder(nn.Module):
         self._cache_residency = _validate_cache_residency(cache_residency)
 
         if freeze:
-            for param in self.model.parameters():
+            for param in self.parameters():
                 param.requires_grad = False
             # eval as well as requires_grad=False: a frozen backbone left in train mode still applies
             # DROPOUT, so its "frozen" embeddings are nondeterministic. That matters doubly here,
             # because the first miss is what gets written to the embedding cache, making the cached
             # value depend on which batch happened to miss it.
             self.model.eval()
+            if self.embedding_head is not None:
+                self.embedding_head.eval()
 
         # Embedding cache (active only when frozen)
         if use_cache and not freeze:
@@ -316,6 +333,12 @@ class LanguageEncoder(nn.Module):
 
     def _encode(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
         """Run the transformer + token pooling, sub-batched for large inputs."""
+        if self.embedding_head is not None:
+            if input_ids.shape[1] > self.model.config.max_position_embeddings:
+                raise ValueError("EmbeddingGemma inputs must fit its 2048-token context; enable chunking")
+            device_type = input_ids.device.type
+            if torch.is_autocast_enabled(device_type) and torch.get_autocast_dtype(device_type) == torch.float16:
+                raise ValueError("EmbeddingGemma requires float32 or bfloat16, not float16")
         n = input_ids.size(0)
         if n <= self._max_forward_batch:
             out = self.model(input_ids=input_ids, attention_mask=attention_mask)
@@ -338,7 +361,13 @@ class LanguageEncoder(nn.Module):
             return last_hidden_state[torch.arange(last_hidden_state.size(0), device=last_hidden_state.device), seq_lengths]
         if strategy == "mean":
             mask = attention_mask.unsqueeze(-1).float()
-            return (last_hidden_state * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
+            pooled = (last_hidden_state * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
+            if self.embedding_head is not None:
+                if last_hidden_state.dtype == torch.float16:
+                    raise ValueError("EmbeddingGemma requires float32 or bfloat16, not float16")
+                projected = self.embedding_head(pooled.to(self.embedding_head[0].weight.dtype))
+                return nn.functional.normalize(projected, p=2, dim=-1)
+            return pooled
         raise ValueError(f"Unknown token_pool: {strategy!r}")
 
     def _pool_chunks(
@@ -377,6 +406,8 @@ class LanguageEncoder(nn.Module):
         model = getattr(self, "model", None)
         if self._freeze and model is not None:
             model.eval()
+            if self.embedding_head is not None:
+                self.embedding_head.eval()
         return self
 
     def disable_embedding_cache(self) -> None:
@@ -386,9 +417,11 @@ class LanguageEncoder(nn.Module):
 
     def freeze_with_run_local_cache(self, cache_root: Path | str) -> None:
         """Freeze learned weights in a fresh, caller-owned run namespace shared by ranks."""
-        for parameter in self.model.parameters():
+        for parameter in self.parameters():
             parameter.requires_grad = False
         self.model.eval()
+        if self.embedding_head is not None:
+            self.embedding_head.eval()
         self._freeze = True
         self._cache_root = Path(cache_root)
         self._use_cache = True
@@ -409,6 +442,9 @@ class LanguageEncoder(nn.Module):
         h = hashlib.sha256()
         for p in self.model.parameters():
             h.update(p.data.cpu().float().numpy().tobytes())
+        if self.embedding_head is not None:
+            for p in self.embedding_head.parameters():
+                h.update(p.data.cpu().float().numpy().tobytes())
         return h.hexdigest()[:12]
 
     def _cache_dirname(self) -> str:

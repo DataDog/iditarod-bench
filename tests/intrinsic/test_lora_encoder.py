@@ -5,6 +5,7 @@ import torch
 import torch.nn as nn
 
 from baselines.config import TraceEncoderConfig
+from baselines.hf_revision import HF_REVISIONS
 from baselines.trace_encoder.models import factory
 from baselines.trace_encoder.models.language_encoder import language
 
@@ -46,7 +47,10 @@ def _stub_language_encoder(monkeypatch):
     return model, captured
 
 
-@pytest.mark.parametrize("model_name,revision", language._REMOTE_MODEL_REVISIONS.items())
+@pytest.mark.parametrize("model_name,revision", [
+    *HF_REVISIONS.items(),
+    ("all-MiniLM-L6-v2", HF_REVISIONS["sentence-transformers/all-MiniLM-L6-v2"]),
+])
 def test_language_encoder_pins_remote_model_revision(monkeypatch, model_name, revision) -> None:
     model, captured = _stub_language_encoder(monkeypatch)
 
@@ -56,7 +60,7 @@ def test_language_encoder_pins_remote_model_revision(monkeypatch, model_name, re
 
     assert encoder.model is model
     assert captured == {
-        "model_name": model_name,
+        "model_name": "sentence-transformers/all-MiniLM-L6-v2" if model_name == "all-MiniLM-L6-v2" else model_name,
         "dtype": torch.float32,
         "attn_implementation": "eager",
         "revision": revision,
@@ -75,15 +79,21 @@ def test_language_encoder_rejects_unpinned_remote_model(monkeypatch) -> None:
         language.LanguageEncoder("example/unknown-model", use_cache=False)
 
 
-def test_language_encoder_keeps_local_model_loading_unpinned(monkeypatch, tmp_path) -> None:
+@pytest.mark.parametrize("path_kind", ["absolute", "relative", "tilde"])
+def test_language_encoder_keeps_local_model_loading_offline(monkeypatch, tmp_path, path_kind) -> None:
     model, captured = _stub_language_encoder(monkeypatch)
     local_model = tmp_path / "model"
     local_model.mkdir()
-
-    encoder = language.LanguageEncoder(str(local_model), use_cache=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    name = {"absolute": str(local_model), "relative": "model", "tilde": "~/model"}[path_kind]
+    language.resolve_model.cache_clear()
+    encoder = language.LanguageEncoder(name, use_cache=False)
 
     assert encoder.model is model
-    assert captured == {"model_name": str(local_model.resolve()), "dtype": "auto"}
+    assert captured == {
+        "model_name": str(local_model.resolve()), "dtype": "auto", "local_files_only": True,
+    }
 
 
 def test_language_encoder_wraps_model_with_default_lora(monkeypatch) -> None:
@@ -103,7 +113,7 @@ def test_language_encoder_wraps_model_with_default_lora(monkeypatch) -> None:
     )
 
     assert encoder.model is model
-    assert captured["revision"] == language._REMOTE_MODEL_REVISIONS["Qwen/Qwen3-Embedding-4B"]
+    assert captured["revision"] == HF_REVISIONS["Qwen/Qwen3-Embedding-4B"]
     assert captured["r"] == 16
     assert captured["lora_alpha"] == 32
     assert captured["lora_dropout"] == 0.05

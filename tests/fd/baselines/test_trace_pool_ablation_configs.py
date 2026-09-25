@@ -19,6 +19,7 @@ MODELS = {
     "gt",
     "handcrafted",
     "minilm",
+    "embeddinggemma",
     "pace",
     "qwen",
     "san",

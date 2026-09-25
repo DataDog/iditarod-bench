@@ -344,7 +344,9 @@ def test_local_paths_and_rank_zero_history(tmp_path):
     local_model = tmp_path / "model"
     local_model.mkdir()
     assert resolve_model(str(local_model)) == str(local_model)
-    assert resolve_model("org/public-model") == "org/public-model"
+    assert resolve_model("all-MiniLM-L6-v2") == "sentence-transformers/all-MiniLM-L6-v2"
+    with pytest.raises(ValueError, match="no pinned revision"):
+        resolve_model("org/public-model")
     with pytest.raises(ValueError, match="remote URIs"):
         resolve_model("s3://private/model")
 
@@ -547,52 +549,47 @@ def test_native_fsdp_strategy_and_trainer_settings_are_preserved(monkeypatch):
     assert captured["auto_wrap_policy"].keywords == {"min_num_params": 1_000_000}
 
 
-def test_resolve_model_local_hf_fallback_and_lru_parity(tmp_path, monkeypatch):
+def test_resolve_model_local_alias_allowlist_and_lru_without_probes(tmp_path, monkeypatch):
     from transformers import AutoConfig
 
-    calls = []
+    from baselines.hf_revision import HF_REVISIONS
 
-    def config(name):
-        calls.append(name)
-        if name in {"fallback", "missing", "sentence-transformers/missing"}:
-            raise OSError("fixture unavailable")
-        return object()
-
-    monkeypatch.setattr(AutoConfig, "from_pretrained", config)
+    monkeypatch.setattr(AutoConfig, "from_pretrained", lambda *a, **kw: pytest.fail("HF probe"))
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
     local = tmp_path / "model"
     local.mkdir()
     resolve_model.cache_clear()
     try:
-        for name, expected in [
-            ("~/model", str(local)), ("model", str(local)),
-            ("org/model", "org/model"), ("org/missing", "org/missing"),
-        ]:
-            assert resolve_model(name) == expected
+        for name in ("~/model", "model", str(local)):
+            assert resolve_model(name) == str(local.resolve())
+        for name in HF_REVISIONS:
+            assert resolve_model(name) == name
         for name in ("s3://model", "https://model"):
             with pytest.raises(ValueError, match="remote URIs"):
                 resolve_model(name)
-        assert calls == []
-        assert resolve_model("bare") == "bare"
-        assert resolve_model("bare") == "bare"
-        assert resolve_model("fallback") == "sentence-transformers/fallback"
-        assert resolve_model("fallback") == "sentence-transformers/fallback"
-        assert calls == ["bare", "fallback", "sentence-transformers/fallback"]
-        for _ in range(2):
-            with pytest.raises(OSError, match="fixture unavailable"):
-                resolve_model("missing")
-        assert calls[-4:] == ["missing", "sentence-transformers/missing"] * 2
+        for name in ("bare", "org/model", "org/missing", "missing"):
+            with pytest.raises(ValueError, match="no pinned revision"):
+                resolve_model(name)
+        for _ in range(3):
+            assert resolve_model("all-MiniLM-L6-v2") == "sentence-transformers/all-MiniLM-L6-v2"
         info = resolve_model.cache_info()
         assert info.maxsize == 32 and info.hits == 2
         resolve_model.cache_clear()
+        # Existing directories still take precedence over the remote alias.
+        alias = tmp_path / "all-MiniLM-L6-v2"
+        alias.mkdir()
+        assert resolve_model(alias.name) == str(alias.resolve())
+        resolve_model.cache_clear()
         for index in range(33):
-            resolve_model(f"bare-{index}")
+            (tmp_path / f"local-{index}").mkdir()
+            resolve_model(f"local-{index}")
         assert resolve_model.cache_info().currsize == 32
-        before = len(calls)
-        resolve_model("bare-1")  # Still cached.
-        assert len(calls) == before
-        resolve_model("bare-0")  # Least-recently-used entry was evicted.
-        assert len(calls) == before + 1
+        before = resolve_model.cache_info()
+        resolve_model("local-1")  # Still cached.
+        assert resolve_model.cache_info().hits == before.hits + 1
+        resolve_model("local-0")  # Least-recently-used entry was evicted.
+        assert resolve_model.cache_info().misses == before.misses + 1
     finally:
         resolve_model.cache_clear()
 

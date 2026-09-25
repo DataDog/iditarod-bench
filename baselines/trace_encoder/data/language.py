@@ -16,6 +16,7 @@ from datasets.arrow_writer import ArrowWriter
 from tqdm import tqdm
 from transformers import AutoTokenizer
 
+from baselines.hf_revision import pinned_revision
 from baselines.run_utils import resolve_model
 from baselines.trace_encoder.data.dataset import (
     TraceBatch,
@@ -67,7 +68,12 @@ class LanguageTraceDataset(TraceDataset):
 
         resolved = resolve_model(model_name)
         logger.info("Loading trace tokenizer: %s", resolved)
-        self._tokenizer = AutoTokenizer.from_pretrained(resolved)
+        if Path(resolved).is_dir():
+            self._tokenizer = AutoTokenizer.from_pretrained(resolved, local_files_only=True)
+        else:
+            self._tokenizer = AutoTokenizer.from_pretrained(
+                resolved, revision=pinned_revision(resolved)
+            )
         if self._tokenizer.pad_token is None:
             self._tokenizer.pad_token = self._tokenizer.eos_token
         self._pad_token_id = self._tokenizer.pad_token_id or 0

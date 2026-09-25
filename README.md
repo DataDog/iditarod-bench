@@ -128,6 +128,9 @@ aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ --no-sign-request
 - **Batches:** each task script runs all its recipes sequentially over seeds **13, 75, 142, 271, 404**. `--dry-run` prints commands without running them.
 - **Outputs:** `results/` holds `config.yaml`, `metrics.csv`, `predictions.csv` and any training history/checkpoints. `--output-dir DIR` selects another directory.
 
+> [!WARNING]
+> EmbeddingGemma is gated on Hugging Face: you must already have access under the Gemma terms and authenticate your environment.
+
 ## EP: Error Pattern
 
 Classifies traces as isolated errors, propagated errors or no error. Propagation follows consecutive error parent-child chains. Probability columns follow **isolated, propagated, no_error** order.
