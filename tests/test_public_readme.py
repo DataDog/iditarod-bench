@@ -481,7 +481,7 @@ def test_readme_install_uses_existing_uv_groups():
 def test_readme_openmp_warning_is_scoped_to_fd_baselines():
     installation = README.split("## Installation", 1)[1].split("\n## ", 1)[0]
     assert "LightGBM" not in installation and "OpenMP" not in installation
-    assert README.count("> [!WARNING]") == 1
+    assert README.count("> [!WARNING]\n> On macOS, LightGBM") == 1
     fd_runs = task_section("fd").split("### Run baselines", 1)[1]
     assert "> [!WARNING]\n> On macOS, LightGBM requires OpenMP (`brew install libomp`)." in fd_runs
     assert "Conflicting OpenMP runtimes can cause crashes" in fd_runs

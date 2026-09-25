@@ -110,8 +110,10 @@ def test_embeddinggemma_existing_launchers_discover_all_new_recipes(task, axis):
     )
 
 
-def test_embeddinggemma_readme_identifies_embedding_model_and_gated_access():
+def test_embeddinggemma_readme_documents_gated_access_as_warning():
     readme = (ROOT / "README.md").read_text()
-    assert "EmbeddingGemma (`google/embeddinggemma-300m`) is an embedding encoder, not a generative baseline." in readme
-    assert "Hugging Face access is gated" in readme and "Gemma terms" in readme
-    assert "existing local model directory" in readme
+    assert (
+        "> [!WARNING]\n"
+        "> Hugging Face access is gated: you must already have access under the Gemma terms "
+        "and authenticate your environment."
+    ) in readme

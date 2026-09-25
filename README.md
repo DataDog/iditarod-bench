@@ -128,7 +128,8 @@ aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ --no-sign-request
 - **Batches:** each task script runs all its recipes sequentially over seeds **13, 75, 142, 271, 404**. `--dry-run` prints commands without running them.
 - **Outputs:** `results/` holds `config.yaml`, `metrics.csv`, `predictions.csv` and any training history/checkpoints. `--output-dir DIR` selects another directory.
 
-EmbeddingGemma (`google/embeddinggemma-300m`) is an embedding encoder, not a generative baseline. Select `embeddinggemma.yaml` in EP, LB, TR probing or the FD trace and pooling-ablation groups. Model files load from an immutable Hugging Face revision or an existing local model directory. Hugging Face access is gated: you must already have access under the Gemma terms and authenticate your environment, or supply a complete local snapshot. These recipes use bfloat16 mixed precision and chunks of at most 2048 tokens, with masked mean pooling, pretrained projections and L2 normalization before weighted chunk pooling.
+> [!WARNING]
+> Hugging Face access is gated: you must already have access under the Gemma terms and authenticate your environment.
 
 ## EP: Error Pattern
 
