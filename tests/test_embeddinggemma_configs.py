@@ -114,6 +114,6 @@ def test_embeddinggemma_readme_documents_gated_access_as_warning():
     readme = (ROOT / "README.md").read_text()
     assert (
         "> [!WARNING]\n"
-        "> Hugging Face access is gated: you must already have access under the Gemma terms "
+        "> EmbeddingGemma is gated on Hugging Face: you must already have access under the Gemma terms "
         "and authenticate your environment."
     ) in readme

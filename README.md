@@ -129,7 +129,7 @@ aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ --no-sign-request
 - **Outputs:** `results/` holds `config.yaml`, `metrics.csv`, `predictions.csv` and any training history/checkpoints. `--output-dir DIR` selects another directory.
 
 > [!WARNING]
-> Hugging Face access is gated: you must already have access under the Gemma terms and authenticate your environment.
+> EmbeddingGemma is gated on Hugging Face: you must already have access under the Gemma terms and authenticate your environment.
 
 ## EP: Error Pattern
 
