@@ -22,6 +22,7 @@ from baselines.trace_encoder.data.dataset import (
     TraceDataset,
     TraceSample,
 )
+from baselines.trace_encoder.models.language_encoder.embeddinggemma import EMBEDDINGGEMMA_REVISIONS
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,10 @@ class LanguageTraceDataset(TraceDataset):
 
         resolved = resolve_model(model_name)
         logger.info("Loading trace tokenizer: %s", resolved)
-        self._tokenizer = AutoTokenizer.from_pretrained(resolved)
+        tokenizer_kwargs = {}
+        if not Path(resolved).is_dir() and resolved in EMBEDDINGGEMMA_REVISIONS:
+            tokenizer_kwargs["revision"] = EMBEDDINGGEMMA_REVISIONS[resolved]
+        self._tokenizer = AutoTokenizer.from_pretrained(resolved, **tokenizer_kwargs)
         if self._tokenizer.pad_token is None:
             self._tokenizer.pad_token = self._tokenizer.eos_token
         self._pad_token_id = self._tokenizer.pad_token_id or 0

@@ -1,0 +1,46 @@
+task: tr
+experiment_name: tr-dual-encoder-probing
+run_name_suffix: margin_ranking
+B: 1
+seed: 42
+trace_encoder:
+  encoder_type: language
+  model_name: google/embeddinggemma-300m
+  freeze: true
+  max_length: 2048
+  chunking: true
+  chunk_size: 2048
+  overlap: 256
+  token_pool: mean
+  doc_pool: weighted_mean
+  max_forward_batch: 8
+model:
+  architecture: dual_encoder
+  shared_weights: true
+  query_model_name: null
+  query_freeze: true
+  similarity: cosine
+  loss: margin_ranking
+  margin: 1.0
+  args:
+    hidden_reduction_factors:
+    - 1
+    projection_activation: none
+    projection_dropout: 0.0
+trainer:
+  max_epochs: 50
+  lr: 0.0001
+  batch_size: 32
+  precision: bf16-mixed
+  optimizer: adamw
+  weight_decay: 0.01
+  scheduler: none
+  devices: 1
+  patience: 10
+  monitor: val/all/ndcg_10
+  monitor_mode: max
+data:
+  version: 0.2.3
+  val_ratio: 0.15
+  dataloader_num_workers: 16
+  max_pairs_per_query: 200
