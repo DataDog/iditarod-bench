@@ -3,7 +3,9 @@ revision = 5
 requires-python = "==3.12.*"
 resolution-markers = [
     "(platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux')",
-    "(platform_machine != 'aarch64' and platform_machine != 'arm64' and platform_machine != 'x86_64') or (platform_machine == 'aarch64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'darwin') or (platform_machine == 'arm64' and sys_platform == 'linux') or platform_python_implementation != 'CPython' or (sys_platform != 'darwin' and sys_platform != 'linux')",
+    "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
+    "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'linux') or (platform_machine == 'aarch64' and platform_python_implementation != 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86_64' and platform_python_implementation != 'CPython' and sys_platform == 'linux') or (platform_machine != 'arm64' and sys_platform == 'darwin') or (platform_python_implementation != 'CPython' and sys_platform == 'darwin') or (sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'linux' and sys_platform != 'win32')",
 ]
 
 [[package]]
@@ -26,16 +28,16 @@ wheels = [
 
 [[package]]
 name = "aiohappyeyeballs"
-version = "2.6.2"
+version = "2.7.1"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohappyeyeballs/2.6.2/sha256:e202810ee718bd01fc6ef49e8ea53d023d5cb6b581076d7925aa499fa55dbe64/aiohappyeyeballs-2.6.2.tar.gz", hash = "sha256:e202810ee718bd01fc6ef49e8ea53d023d5cb6b581076d7925aa499fa55dbe64" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohappyeyeballs/2.7.1/sha256:065665c041c42a5938ed220bdcd7230f22527fbec085e1853d2402c8a3615d9d/aiohappyeyeballs-2.7.1.tar.gz", hash = "sha256:065665c041c42a5938ed220bdcd7230f22527fbec085e1853d2402c8a3615d9d" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohappyeyeballs/2.6.2/sha256:4708045e2d7a6c6bdf8aafa8ed39649eaf926a4543b54560659129e3365953c4/aiohappyeyeballs-2.6.2-py3-none-any.whl", hash = "sha256:4708045e2d7a6c6bdf8aafa8ed39649eaf926a4543b54560659129e3365953c4" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohappyeyeballs/2.7.1/sha256:9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472/aiohappyeyeballs-2.7.1-py3-none-any.whl", hash = "sha256:9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472" },
 ]
 
 [[package]]
 name = "aiohttp"
-version = "3.14.5"
+version = "3.14.3"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
 dependencies = [
     { name = "aiohappyeyeballs" },
@@ -47,27 +49,26 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "yarl" },
 ]
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:5558a7f5a05af9ecf744af91e5baefc436f93c9333e656c27ec253f9a6bbe178/aiohttp-3.14.5.tar.gz", hash = "sha256:5558a7f5a05af9ecf744af91e5baefc436f93c9333e656c27ec253f9a6bbe178" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:9491196535a88924a60afd5b5f434b5b203b6cc616250878dbdb223a8f7844bc/aiohttp-3.14.3.tar.gz", hash = "sha256:9491196535a88924a60afd5b5f434b5b203b6cc616250878dbdb223a8f7844bc" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:df37b620684e19b5e25724412518ccafc3b1a49cdac706fdbd2f983fad943450/aiohttp-3.14.5-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:df37b620684e19b5e25724412518ccafc3b1a49cdac706fdbd2f983fad943450" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:ef60869969180ec2464f1349aff07138ae35ca2200f0946cb3552e49e8f301a8/aiohttp-3.14.5-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:ef60869969180ec2464f1349aff07138ae35ca2200f0946cb3552e49e8f301a8" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:d079c0a0135c36e7beb6f1c88087c8f108dc5891cdd0b5eafa778421bda70ed2/aiohttp-3.14.5-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:d079c0a0135c36e7beb6f1c88087c8f108dc5891cdd0b5eafa778421bda70ed2" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:abfda5cb094a829f7bc25216a32f7db2e85cc65bd59910f8e7b40b3d9b224764/aiohttp-3.14.5-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:abfda5cb094a829f7bc25216a32f7db2e85cc65bd59910f8e7b40b3d9b224764" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:9cc882cf8619109583c906b4d4a85d6a111a98afa34b7a450d1e08118d016820/aiohttp-3.14.5-cp312-cp312-manylinux2014_armv7l.manylinux_2_17_armv7l.manylinux_2_31_armv7l.whl", hash = "sha256:9cc882cf8619109583c906b4d4a85d6a111a98afa34b7a450d1e08118d016820" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:7457580535e019e1247ea35d6a02bf081ad30c26d0cbc210c93f6c3ab67a0835/aiohttp-3.14.5-cp312-cp312-manylinux2014_ppc64le.manylinux_2_17_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:7457580535e019e1247ea35d6a02bf081ad30c26d0cbc210c93f6c3ab67a0835" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:c5ed596aedb9c42afd3fe0aae3117725378ac73d2cc5ddc735056fbdb96c5d02/aiohttp-3.14.5-cp312-cp312-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl", hash = "sha256:c5ed596aedb9c42afd3fe0aae3117725378ac73d2cc5ddc735056fbdb96c5d02" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:20f085697d7e911f1f73c43ed03fafbed1e7121797e2eb5428efa80398060584/aiohttp-3.14.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:20f085697d7e911f1f73c43ed03fafbed1e7121797e2eb5428efa80398060584" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:74b0a9c8270f9b0a11410e124ff8d4f18bfc1f1837440ec84da5ae7b50927b5d/aiohttp-3.14.5-cp312-cp312-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:74b0a9c8270f9b0a11410e124ff8d4f18bfc1f1837440ec84da5ae7b50927b5d" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:19e2ba471507c34f8252402ab50f5ab512398b9ea8c8f1cb26beb3f75793ba30/aiohttp-3.14.5-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:19e2ba471507c34f8252402ab50f5ab512398b9ea8c8f1cb26beb3f75793ba30" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:d418ce2af40c6bb685b3f663e9e8de27cb0a22431d8e88a167348d7f01878073/aiohttp-3.14.5-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:d418ce2af40c6bb685b3f663e9e8de27cb0a22431d8e88a167348d7f01878073" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:70cb4008ac2ed1e0ca9e824deb4b53d3aa0d939109698ebf1e723a84337bd794/aiohttp-3.14.5-cp312-cp312-musllinux_1_2_ppc64le.whl", hash = "sha256:70cb4008ac2ed1e0ca9e824deb4b53d3aa0d939109698ebf1e723a84337bd794" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:a23fe35d776bc03cb495938b9594450d047e3bc08c5255315a82323e9cb7d2dd/aiohttp-3.14.5-cp312-cp312-musllinux_1_2_riscv64.whl", hash = "sha256:a23fe35d776bc03cb495938b9594450d047e3bc08c5255315a82323e9cb7d2dd" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:3e0eb43bed3c6801a6cee315195377789e90b2a72c2277a475b578535312488d/aiohttp-3.14.5-cp312-cp312-musllinux_1_2_s390x.whl", hash = "sha256:3e0eb43bed3c6801a6cee315195377789e90b2a72c2277a475b578535312488d" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:3be7dd397d64ca3e1869626fa9318aaebb54b7bf93bc72d7a205448d83e4f748/aiohttp-3.14.5-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:3be7dd397d64ca3e1869626fa9318aaebb54b7bf93bc72d7a205448d83e4f748" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:eb324e2009fb54db30a071dad7caf6998ee2879c4704007efb244514dad1fec1/aiohttp-3.14.5-cp312-cp312-win32.whl", hash = "sha256:eb324e2009fb54db30a071dad7caf6998ee2879c4704007efb244514dad1fec1" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:2cc38a4f2b516bef1714e690df87a0e043faf1a7693c82d860091684453d5111/aiohttp-3.14.5-cp312-cp312-win_amd64.whl", hash = "sha256:2cc38a4f2b516bef1714e690df87a0e043faf1a7693c82d860091684453d5111" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:a63afd1f757de949028387e65a7127b61ad0f775432dbb0e62816ae619fe69ac/aiohttp-3.14.5-cp312-cp312-win_arm64.whl", hash = "sha256:a63afd1f757de949028387e65a7127b61ad0f775432dbb0e62816ae619fe69ac" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.5/sha256:efc21a454892828368b11c2c780de0ff8bc991f73f6b99c6b66e56205470929b/aiohttp-3.14.5-py3-none-any.whl", hash = "sha256:efc21a454892828368b11c2c780de0ff8bc991f73f6b99c6b66e56205470929b" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:39aded8c7f3b935b54aab1d8d73c70ec0ee2d3ec3b943e0e86611bc150ba47f5/aiohttp-3.14.3-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:39aded8c7f3b935b54aab1d8d73c70ec0ee2d3ec3b943e0e86611bc150ba47f5" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:5bcb6ff3fdab1258a192679ff1a05d44f59626430aa05cd1a9d2447423599228/aiohttp-3.14.3-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:5bcb6ff3fdab1258a192679ff1a05d44f59626430aa05cd1a9d2447423599228" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:617105e2c3018ee38d0c8ce5ee3c84f621a6d8b9f723202aacaff28449ca91ee/aiohttp-3.14.3-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:617105e2c3018ee38d0c8ce5ee3c84f621a6d8b9f723202aacaff28449ca91ee" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:f631fe87a6f30df5fbe6d79640b25e4cffb38c31c7fb6f10871517b84b0f8c1a/aiohttp-3.14.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:f631fe87a6f30df5fbe6d79640b25e4cffb38c31c7fb6f10871517b84b0f8c1a" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:a94dbaae5ae27bd849c93570669bff91e0510f33a80805738e3de72a7be0447b/aiohttp-3.14.3-cp312-cp312-manylinux2014_armv7l.manylinux_2_17_armv7l.manylinux_2_31_armv7l.whl", hash = "sha256:a94dbaae5ae27bd849c93570669bff91e0510f33a80805738e3de72a7be0447b" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:8f2f1c4c032c7cedd7d8da6f54c97b70266c6570c3108d3fdffee7188bb70529/aiohttp-3.14.3-cp312-cp312-manylinux2014_ppc64le.manylinux_2_17_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:8f2f1c4c032c7cedd7d8da6f54c97b70266c6570c3108d3fdffee7188bb70529" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:ea05e1f97ceea523942d9b2a7d7c0359d781d683d6b043f5943a602b14da4787/aiohttp-3.14.3-cp312-cp312-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl", hash = "sha256:ea05e1f97ceea523942d9b2a7d7c0359d781d683d6b043f5943a602b14da4787" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:543906c127fb1d929b95076db19b83fa2d46751006ff1e23b093aa5ac4d8db42/aiohttp-3.14.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:543906c127fb1d929b95076db19b83fa2d46751006ff1e23b093aa5ac4d8db42" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:0a5ff2dfbb9ce645fa5b8ef3e02c6c0b9cc3f6030ff863d0c51fffc50cb5541b/aiohttp-3.14.3-cp312-cp312-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:0a5ff2dfbb9ce645fa5b8ef3e02c6c0b9cc3f6030ff863d0c51fffc50cb5541b" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:041badb8f84396357c4d3ad26de6afd7a32b112f43d3c63045c0c8278cfd2043/aiohttp-3.14.3-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:041badb8f84396357c4d3ad26de6afd7a32b112f43d3c63045c0c8278cfd2043" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:530125ee1163c4219af35dc3aa1206e541e7b31b6efc1a3f93b70a136f65d427/aiohttp-3.14.3-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:530125ee1163c4219af35dc3aa1206e541e7b31b6efc1a3f93b70a136f65d427" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:c8653fd547c93a61aadc612007790f5555cdd18946fa48cf45e26d8ea4ea473d/aiohttp-3.14.3-cp312-cp312-musllinux_1_2_ppc64le.whl", hash = "sha256:c8653fd547c93a61aadc612007790f5555cdd18946fa48cf45e26d8ea4ea473d" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:89176250f686cb9853c0fb7ead90e639e915b84a6f43eedc2a4e7ec21f1037f0/aiohttp-3.14.3-cp312-cp312-musllinux_1_2_riscv64.whl", hash = "sha256:89176250f686cb9853c0fb7ead90e639e915b84a6f43eedc2a4e7ec21f1037f0" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:3a26434dafe408229ff3403458ca58de24fb51936504decac49ce6755f77e59d/aiohttp-3.14.3-cp312-cp312-musllinux_1_2_s390x.whl", hash = "sha256:3a26434dafe408229ff3403458ca58de24fb51936504decac49ce6755f77e59d" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:d1558173930a5a8d3069cee5c92fc91c87c4dbcb099debbb3622053717145a19/aiohttp-3.14.3-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:d1558173930a5a8d3069cee5c92fc91c87c4dbcb099debbb3622053717145a19" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:16100ad3ab8d649fdfbee87602d9d2dcdca9df0b9eda8a1b5fdc0d41f96da559/aiohttp-3.14.3-cp312-cp312-win32.whl", hash = "sha256:16100ad3ab8d649fdfbee87602d9d2dcdca9df0b9eda8a1b5fdc0d41f96da559" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:33a2d7c28d33797a2e99923dffa63f83d908a19b6bf26cfe80fa790aa5e1a75a/aiohttp-3.14.3-cp312-cp312-win_amd64.whl", hash = "sha256:33a2d7c28d33797a2e99923dffa63f83d908a19b6bf26cfe80fa790aa5e1a75a" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiohttp/3.14.3/sha256:362a3fd481769cac1a824514bcd86fda51c65e8fe6e051099e008fddde6db17c/aiohttp-3.14.3-cp312-cp312-win_arm64.whl", hash = "sha256:362a3fd481769cac1a824514bcd86fda51c65e8fe6e051099e008fddde6db17c" },
 ]
 
 [[package]]
@@ -81,6 +82,19 @@ dependencies = [
 sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiosignal/1.4.0/sha256:f47eecd9468083c2029cc99945502cb7708b082c232f9aca65da147157b251c7/aiosignal-1.4.0.tar.gz", hash = "sha256:f47eecd9468083c2029cc99945502cb7708b082c232f9aca65da147157b251c7" }
 wheels = [
     { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/aiosignal/1.4.0/sha256:053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e/aiosignal-1.4.0-py3-none-any.whl", hash = "sha256:053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e" },
+]
+
+[[package]]
+name = "anyio"
+version = "4.15.1"
+source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
+dependencies = [
+    { name = "idna" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/anyio/4.15.1/sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94/anyio-4.15.1.tar.gz", hash = "sha256:9f28306018cbd6d329e64a36d58256edff76dd996fe423bc957326e578b82a94" }
+wheels = [
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/anyio/4.15.1/sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101/anyio-4.15.1-py3-none-any.whl", hash = "sha256:6152fdbbf9a77fdec97731721bebf7c4c44f7c29b424b0065826173efc7ed101" },
 ]
 
 [[package]]
@@ -162,11 +176,11 @@ wheels = [
 
 [[package]]
 name = "certifi"
-version = "2026.10.23"
+version = "2026.5.20"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/certifi/2026.10.23/sha256:a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd/certifi-2026.10.23.tar.gz", hash = "sha256:a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/certifi/2026.5.20/sha256:69dea482ab64caa7b9f6aba1c6bf48bb6a5448d1c0f1b17ab42ad8c763a5344d/certifi-2026.5.20.tar.gz", hash = "sha256:69dea482ab64caa7b9f6aba1c6bf48bb6a5448d1c0f1b17ab42ad8c763a5344d" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/certifi/2026.10.23/sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1/certifi-2026.10.23-py3-none-any.whl", hash = "sha256:e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/certifi/2026.5.20/sha256:3c52e209ba0a4ad7aebe60436a4ab349c39e1e602e8c134221e546902ad25897/certifi-2026.5.20-py3-none-any.whl", hash = "sha256:3c52e209ba0a4ad7aebe60436a4ab349c39e1e602e8c134221e546902ad25897" },
 ]
 
 [[package]]
@@ -196,14 +210,11 @@ wheels = [
 
 [[package]]
 name = "click"
-version = "8.4.1"
+version = "8.5.0"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
-]
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/click/8.4.1/sha256:918b5633eddf6b41c32d4f454bf0de810065c74e3f7dbf8ee5452f8be88d3e96/click-8.4.1.tar.gz", hash = "sha256:918b5633eddf6b41c32d4f454bf0de810065c74e3f7dbf8ee5452f8be88d3e96" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/click/8.5.0/sha256:ba0d2089de75ea0310e2dde03160e6ca10009947fb95a182f9b54021bb272e34/click-8.5.0.tar.gz", hash = "sha256:ba0d2089de75ea0310e2dde03160e6ca10009947fb95a182f9b54021bb272e34" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/click/8.4.1/sha256:482be17c6991b8c19c5429a1e995d9b0efdbb63172824c41f99965dc0ade8ec2/click-8.4.1-py3-none-any.whl", hash = "sha256:482be17c6991b8c19c5429a1e995d9b0efdbb63172824c41f99965dc0ade8ec2" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/click/8.5.0/sha256:255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360/click-8.5.0-py3-none-any.whl", hash = "sha256:255bc9599cf7748b4b1a446ccc735421bd08a2ae529a8b88597d3de5664ee360" },
 ]
 
 [[package]]
@@ -340,12 +351,13 @@ wheels = [
 
 [[package]]
 name = "datasets"
-version = "3.6.0"
+version = "5.0.1"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
 dependencies = [
     { name = "dill" },
     { name = "filelock" },
     { name = "fsspec", extra = ["http"] },
+    { name = "httpx" },
     { name = "huggingface-hub" },
     { name = "multiprocess" },
     { name = "numpy" },
@@ -357,9 +369,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "xxhash" },
 ]
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/datasets/3.6.0/sha256:1b2bf43b19776e2787e181cfd329cb0ca1a358ea014780c3581e0f276375e041/datasets-3.6.0.tar.gz", hash = "sha256:1b2bf43b19776e2787e181cfd329cb0ca1a358ea014780c3581e0f276375e041" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/datasets/5.0.1/sha256:ce22bb851efd7494f08aad33b940803784434f6e77763d00679a0dc45fcf686a/datasets-5.0.1.tar.gz", hash = "sha256:ce22bb851efd7494f08aad33b940803784434f6e77763d00679a0dc45fcf686a" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/datasets/3.6.0/sha256:25000c4a2c0873a710df127d08a202a06eab7bf42441a6bc278b499c2f72cd1b/datasets-3.6.0-py3-none-any.whl", hash = "sha256:25000c4a2c0873a710df127d08a202a06eab7bf42441a6bc278b499c2f72cd1b" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/datasets/5.0.1/sha256:9fbf73688f8c18f7529b4fe592abd04015f81d1e58001e4bac73ffb2b39d7cc4/datasets-5.0.1-py3-none-any.whl", hash = "sha256:9fbf73688f8c18f7529b4fe592abd04015f81d1e58001e4bac73ffb2b39d7cc4" },
 ]
 
 [[package]]
@@ -480,19 +492,56 @@ http = [
 ]
 
 [[package]]
-name = "hf-xet"
-version = "1.5.1"
+name = "h11"
+version = "0.16.0"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:51ef4500dab3764b41135ee1381a4b62ce56fc54d4c92b719b59e597d6df5bf6/hf_xet-1.5.1.tar.gz", hash = "sha256:51ef4500dab3764b41135ee1381a4b62ce56fc54d4c92b719b59e597d6df5bf6" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/h11/0.16.0/sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1/h11-0.16.0.tar.gz", hash = "sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:6abd35c3221eff63836618ddfb954dcf84798603f71d8e33e3ed7b04acfdbe6e/hf_xet-1.5.1-cp37-abi3-macosx_10_12_x86_64.whl", hash = "sha256:6abd35c3221eff63836618ddfb954dcf84798603f71d8e33e3ed7b04acfdbe6e" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:94e761bbd266bf4c03cee73753916062665ce8365aa40ed321f45afcb934b41e/hf_xet-1.5.1-cp37-abi3-macosx_11_0_arm64.whl", hash = "sha256:94e761bbd266bf4c03cee73753916062665ce8365aa40ed321f45afcb934b41e" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:892e3a3a3aecc12aded8b93cf4f9cd059282c7de0732f7d55026f3abdf474350/hf_xet-1.5.1-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:892e3a3a3aecc12aded8b93cf4f9cd059282c7de0732f7d55026f3abdf474350" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:a93df2039190502835b1db8cd7e178b0b7b889fe9ab51299d5ced26e0dd879a4/hf_xet-1.5.1-cp37-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:a93df2039190502835b1db8cd7e178b0b7b889fe9ab51299d5ced26e0dd879a4" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:0c97106032ef70467b4f6bc2d0ccc266d7613ee076afc56516c502f87ce1c4a6/hf_xet-1.5.1-cp37-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:0c97106032ef70467b4f6bc2d0ccc266d7613ee076afc56516c502f87ce1c4a6" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:6208adb15d192b90e4c2ad2a27ed864359b2cb0f2494eb6d7c7f3699ac02e2bf/hf_xet-1.5.1-cp37-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:6208adb15d192b90e4c2ad2a27ed864359b2cb0f2494eb6d7c7f3699ac02e2bf" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:f7b3002f95d1c13e24bcb4537baa8f0eb3838957067c91bb4959bc004a6435f5/hf_xet-1.5.1-cp37-abi3-win_amd64.whl", hash = "sha256:f7b3002f95d1c13e24bcb4537baa8f0eb3838957067c91bb4959bc004a6435f5" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.5.1/sha256:93d090b57b211133f6c0dab0205ef5cb6d89162979ba75a74845045cc3063b8e/hf_xet-1.5.1-cp37-abi3-win_arm64.whl", hash = "sha256:93d090b57b211133f6c0dab0205ef5cb6d89162979ba75a74845045cc3063b8e" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/h11/0.16.0/sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86/h11-0.16.0-py3-none-any.whl", hash = "sha256:63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86" },
+]
+
+[[package]]
+name = "hf-xet"
+version = "1.7.0"
+source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:d406ec79053c0871817f700c2ac8c36ba0d87f9c34b7458b0f0063bb218b0466/hf_xet-1.7.0.tar.gz", hash = "sha256:d406ec79053c0871817f700c2ac8c36ba0d87f9c34b7458b0f0063bb218b0466" }
+wheels = [
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:e3e88a7a75d7d95cbee1f37dc31341d6201124cf21c6c4b1dfab8ccba9b09e0f/hf_xet-1.7.0-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:e3e88a7a75d7d95cbee1f37dc31341d6201124cf21c6c4b1dfab8ccba9b09e0f" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:59fba37039233c7fcbe196817d6cdcf1b40dfb17b410f229d85b0cf0a1848da4/hf_xet-1.7.0-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:59fba37039233c7fcbe196817d6cdcf1b40dfb17b410f229d85b0cf0a1848da4" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:2814a6e999d13464c4d679b788cc5d784eb5a4edfc638a31f10e9a11ab531ef8/hf_xet-1.7.0-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:2814a6e999d13464c4d679b788cc5d784eb5a4edfc638a31f10e9a11ab531ef8" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:fcfd6c22418e57dd5b3aea649e813b2e2cfb2aebf317b210d90f1fe4b3018b52/hf_xet-1.7.0-cp38-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:fcfd6c22418e57dd5b3aea649e813b2e2cfb2aebf317b210d90f1fe4b3018b52" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:80f79dae613ce9e0ea1fd1ae15616ca9ac74aed4c770aabc199c4f03ebecc863/hf_xet-1.7.0-cp38-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:80f79dae613ce9e0ea1fd1ae15616ca9ac74aed4c770aabc199c4f03ebecc863" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:0a9e802f33bf50c851abe45fc5380e61f959e2d369647d6742b79ad9d6c27cab/hf_xet-1.7.0-cp38-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:0a9e802f33bf50c851abe45fc5380e61f959e2d369647d6742b79ad9d6c27cab" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:2b7bb5727889b0f2436dbaaad8fc4c3e66b8240d992716989e0c086b4278b1bc/hf_xet-1.7.0-cp38-abi3-win_amd64.whl", hash = "sha256:2b7bb5727889b0f2436dbaaad8fc4c3e66b8240d992716989e0c086b4278b1bc" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/hf-xet/1.7.0/sha256:acc3851cf2576a8fb2ae926da863f4efabe21303cf292e9a44332802ab0dcc6a/hf_xet-1.7.0-cp38-abi3-win_arm64.whl", hash = "sha256:acc3851cf2576a8fb2ae926da863f4efabe21303cf292e9a44332802ab0dcc6a" },
+]
+
+[[package]]
+name = "httpcore"
+version = "1.0.9"
+source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
+dependencies = [
+    { name = "certifi" },
+    { name = "h11" },
+]
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/httpcore/1.0.9/sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8/httpcore-1.0.9.tar.gz", hash = "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8" }
+wheels = [
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/httpcore/1.0.9/sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55/httpcore-1.0.9-py3-none-any.whl", hash = "sha256:2d400746a40668fc9dec9810239072b40b4484b640a8c38fd654a024c7a1bf55" },
+]
+
+[[package]]
+name = "httpx"
+version = "0.28.1"
+source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "certifi" },
+    { name = "httpcore" },
+    { name = "idna" },
+]
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/httpx/0.28.1/sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc/httpx-0.28.1.tar.gz", hash = "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc" }
+wheels = [
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/httpx/0.28.1/sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad/httpx-0.28.1-py3-none-any.whl", hash = "sha256:d909fcccc110f8c7faf814ca82a9a4d816bc5a6dbfea25d6591d6985b8ba59ad" },
 ]
 
 [[package]]
@@ -556,14 +605,14 @@ gpu = [
 [package.metadata]
 requires-dist = [
     { name = "bm25s", specifier = "==0.2.14" },
-    { name = "datasets", specifier = "==3.6.0" },
+    { name = "datasets", specifier = "==5.0.1" },
     { name = "einops", specifier = "==0.7.0" },
     { name = "lightgbm", specifier = "==4.6.0" },
     { name = "lightning", specifier = "==2.6.0" },
     { name = "numpy", specifier = "==2.1.3" },
-    { name = "pandas", specifier = "==2.2.3" },
+    { name = "pandas", specifier = "==3.0.6" },
     { name = "peft", specifier = "==0.13.2" },
-    { name = "pyarrow", specifier = "==24.0.0" },
+    { name = "pyarrow", specifier = "==26.0.0" },
     { name = "python-igraph", specifier = "==0.11.6" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "ranx", specifier = "==0.3.20" },
@@ -589,11 +638,11 @@ gpu = [{ name = "flash-attn", marker = "sys_platform == 'linux'", specifier = "=
 
 [[package]]
 name = "idna"
-version = "3.18"
+version = "3.20"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/idna/3.18/sha256:ffb385a7e039654cef1ab9ef32c6fafe283c0c0467bba1d9029738ce4a14a848/idna-3.18.tar.gz", hash = "sha256:ffb385a7e039654cef1ab9ef32c6fafe283c0c0467bba1d9029738ce4a14a848" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/idna/3.20/sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44/idna-3.20.tar.gz", hash = "sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/idna/3.18/sha256:7f952cbe720b688055e3f87de14f5c3e5fdaa8bc3928985c4077ca689de849a2/idna-3.18-py3-none-any.whl", hash = "sha256:7f952cbe720b688055e3f87de14f5c3e5fdaa8bc3928985c4077ca689de849a2" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/idna/3.20/sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c/idna-3.20-py3-none-any.whl", hash = "sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c" },
 ]
 
 [[package]]
@@ -922,29 +971,31 @@ wheels = [
 
 [[package]]
 name = "multidict"
-version = "6.7.1"
+version = "6.9.1"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:ec6652a1bee61c53a3e5776b6049172c53b6aaba34f18c9ad04f82712bac623d/multidict-6.7.1.tar.gz", hash = "sha256:ec6652a1bee61c53a3e5776b6049172c53b6aaba34f18c9ad04f82712bac623d" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:0f06e60fa190aa7abd0914c2a766736fdc8e9f34878c4346338534b73d1b20e2/multidict-6.9.1.tar.gz", hash = "sha256:0f06e60fa190aa7abd0914c2a766736fdc8e9f34878c4346338534b73d1b20e2" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:a90f75c956e32891a4eda3639ce6dd86e87105271f43d43442a3aedf3cddf172/multidict-6.7.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:a90f75c956e32891a4eda3639ce6dd86e87105271f43d43442a3aedf3cddf172" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:3fccb473e87eaa1382689053e4a4618e7ba7b9b9b8d6adf2027ee474597128cd/multidict-6.7.1-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:3fccb473e87eaa1382689053e4a4618e7ba7b9b9b8d6adf2027ee474597128cd" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:b0fa96985700739c4c7853a43c0b3e169360d6855780021bfc6d0f1ce7c123e7/multidict-6.7.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:b0fa96985700739c4c7853a43c0b3e169360d6855780021bfc6d0f1ce7c123e7" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:cb2a55f408c3043e42b40cc8eecd575afa27b7e0b956dfb190de0f8499a57a53/multidict-6.7.1-cp312-cp312-manylinux1_i686.manylinux_2_28_i686.manylinux_2_5_i686.whl", hash = "sha256:cb2a55f408c3043e42b40cc8eecd575afa27b7e0b956dfb190de0f8499a57a53" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:eb0ce7b2a32d09892b3dd6cc44877a0d02a33241fafca5f25c8b6b62374f8b75/multidict-6.7.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:eb0ce7b2a32d09892b3dd6cc44877a0d02a33241fafca5f25c8b6b62374f8b75" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:c3a32d23520ee37bf327d1e1a656fec76a2edd5c038bf43eddfa0572ec49c60b/multidict-6.7.1-cp312-cp312-manylinux2014_armv7l.manylinux_2_17_armv7l.manylinux_2_31_armv7l.whl", hash = "sha256:c3a32d23520ee37bf327d1e1a656fec76a2edd5c038bf43eddfa0572ec49c60b" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:9c90fed18bffc0189ba814749fdcc102b536e83a9f738a9003e569acd540a733/multidict-6.7.1-cp312-cp312-manylinux2014_ppc64le.manylinux_2_17_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:9c90fed18bffc0189ba814749fdcc102b536e83a9f738a9003e569acd540a733" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:da62917e6076f512daccfbbde27f46fed1c98fee202f0559adec8ee0de67f71a/multidict-6.7.1-cp312-cp312-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl", hash = "sha256:da62917e6076f512daccfbbde27f46fed1c98fee202f0559adec8ee0de67f71a" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:bfde23ef6ed9db7eaee6c37dcec08524cb43903c60b285b172b6c094711b3961/multidict-6.7.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:bfde23ef6ed9db7eaee6c37dcec08524cb43903c60b285b172b6c094711b3961" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:3758692429e4e32f1ba0df23219cd0b4fc0a52f476726fff9337d1a57676a582/multidict-6.7.1-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:3758692429e4e32f1ba0df23219cd0b4fc0a52f476726fff9337d1a57676a582" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:398c1478926eca669f2fd6a5856b6de9c0acf23a2cb59a14c0ba5844fa38077e/multidict-6.7.1-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:398c1478926eca669f2fd6a5856b6de9c0acf23a2cb59a14c0ba5844fa38077e" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:c102791b1c4f3ab36ce4101154549105a53dc828f016356b3e3bcae2e3a039d3/multidict-6.7.1-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:c102791b1c4f3ab36ce4101154549105a53dc828f016356b3e3bcae2e3a039d3" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:a088b62bd733e2ad12c50dad01b7d0166c30287c166e137433d3b410add807a6/multidict-6.7.1-cp312-cp312-musllinux_1_2_ppc64le.whl", hash = "sha256:a088b62bd733e2ad12c50dad01b7d0166c30287c166e137433d3b410add807a6" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:3d51ff4785d58d3f6c91bdbffcb5e1f7ddfda557727043aa20d20ec4f65e324a/multidict-6.7.1-cp312-cp312-musllinux_1_2_s390x.whl", hash = "sha256:3d51ff4785d58d3f6c91bdbffcb5e1f7ddfda557727043aa20d20ec4f65e324a" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:fc5907494fccf3e7d3f94f95c91d6336b092b5fc83811720fae5e2765890dfba/multidict-6.7.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:fc5907494fccf3e7d3f94f95c91d6336b092b5fc83811720fae5e2765890dfba" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:28ca5ce2fd9716631133d0e9a9b9a745ad7f60bac2bccafb56aa380fc0b6c511/multidict-6.7.1-cp312-cp312-win32.whl", hash = "sha256:28ca5ce2fd9716631133d0e9a9b9a745ad7f60bac2bccafb56aa380fc0b6c511" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:fcee94dfbd638784645b066074b338bc9cc155d4b4bffa4adce1615c5a426c19/multidict-6.7.1-cp312-cp312-win_amd64.whl", hash = "sha256:fcee94dfbd638784645b066074b338bc9cc155d4b4bffa4adce1615c5a426c19" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:ba0a9fb644d0c1a2194cf7ffb043bd852cea63a57f66fbd33959f7dae18517bf/multidict-6.7.1-cp312-cp312-win_arm64.whl", hash = "sha256:ba0a9fb644d0c1a2194cf7ffb043bd852cea63a57f66fbd33959f7dae18517bf" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.7.1/sha256:55d97cc6dae627efa6a6e548885712d4864b81110ac76fa4e534c03819fa4a56/multidict-6.7.1-py3-none-any.whl", hash = "sha256:55d97cc6dae627efa6a6e548885712d4864b81110ac76fa4e534c03819fa4a56" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:29138fef49828542e859828107e42e50d0e587c513b7eb4b2d92bade2b0860fe/multidict-6.9.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:29138fef49828542e859828107e42e50d0e587c513b7eb4b2d92bade2b0860fe" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:19e31815d41cefc365489e591d105d2baceb2f65aa75d29471fbdbda8651e006/multidict-6.9.1-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:19e31815d41cefc365489e591d105d2baceb2f65aa75d29471fbdbda8651e006" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:6ed30be8918e18c8bed0a2e8b70639ecf02feb61ed00ca2e41cfcb2a50fa3f42/multidict-6.9.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:6ed30be8918e18c8bed0a2e8b70639ecf02feb61ed00ca2e41cfcb2a50fa3f42" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:637f4ae36264bd7b8d9a60193acddc1d735ad52e8ed53a19931ea6d921fea8e5/multidict-6.9.1-cp312-cp312-manylinux1_i686.manylinux_2_28_i686.manylinux_2_5_i686.whl", hash = "sha256:637f4ae36264bd7b8d9a60193acddc1d735ad52e8ed53a19931ea6d921fea8e5" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:35fc236507fb1b3138f0af5ecd5f94ed752d4d6d826248eae425f86204013eea/multidict-6.9.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:35fc236507fb1b3138f0af5ecd5f94ed752d4d6d826248eae425f86204013eea" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:e58952f04772f59f11c6e007471449809a30165188669bca8fdb19dde40a8f24/multidict-6.9.1-cp312-cp312-manylinux2014_armv7l.manylinux_2_17_armv7l.manylinux_2_31_armv7l.whl", hash = "sha256:e58952f04772f59f11c6e007471449809a30165188669bca8fdb19dde40a8f24" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:d35a4f1c63f07fbb8c8f9946dea98b21eddf6c57421585f71d91864be3ba2a24/multidict-6.9.1-cp312-cp312-manylinux2014_ppc64le.manylinux_2_17_ppc64le.manylinux_2_28_ppc64le.whl", hash = "sha256:d35a4f1c63f07fbb8c8f9946dea98b21eddf6c57421585f71d91864be3ba2a24" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:b5f8771aaaed7f80e84a4e471d2f29ab6721e4595075e54d03ae1ed951b2000a/multidict-6.9.1-cp312-cp312-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl", hash = "sha256:b5f8771aaaed7f80e84a4e471d2f29ab6721e4595075e54d03ae1ed951b2000a" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:976fd7689d69ec78d67d31d38d396d8adb562f7e8368279f76aed4aa451fa06d/multidict-6.9.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:976fd7689d69ec78d67d31d38d396d8adb562f7e8368279f76aed4aa451fa06d" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:95052e8777a86bae87c0bd0b5ab22d809e3d1d02bf69e3e66ddda5ba75a05805/multidict-6.9.1-cp312-cp312-manylinux_2_31_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:95052e8777a86bae87c0bd0b5ab22d809e3d1d02bf69e3e66ddda5ba75a05805" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:1a8adfcaf96f587ab138476eaddef95f29b8a2a8a9afbfea8d2fd62180995d02/multidict-6.9.1-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:1a8adfcaf96f587ab138476eaddef95f29b8a2a8a9afbfea8d2fd62180995d02" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:1a53de2772cfb74559df2eb4456ec4eeb908435ec55a84b69370d9d745d62aa8/multidict-6.9.1-cp312-cp312-musllinux_1_2_armv7l.whl", hash = "sha256:1a53de2772cfb74559df2eb4456ec4eeb908435ec55a84b69370d9d745d62aa8" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:0f2ce963299d42fa3f22a90adc0fdf174792ffef5ff4c7ffb68260548fb05580/multidict-6.9.1-cp312-cp312-musllinux_1_2_i686.whl", hash = "sha256:0f2ce963299d42fa3f22a90adc0fdf174792ffef5ff4c7ffb68260548fb05580" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:5b30ddf7234e611ca877575b62840e6af5977f92f1f9d532eedbb05a44ff8004/multidict-6.9.1-cp312-cp312-musllinux_1_2_ppc64le.whl", hash = "sha256:5b30ddf7234e611ca877575b62840e6af5977f92f1f9d532eedbb05a44ff8004" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:63ada7ee2e9345695f9e9bc4c65d72222253f07b1ac94fd0e37555cc6f3c7f60/multidict-6.9.1-cp312-cp312-musllinux_1_2_riscv64.whl", hash = "sha256:63ada7ee2e9345695f9e9bc4c65d72222253f07b1ac94fd0e37555cc6f3c7f60" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:3c95601ed98fad3f6e2f8fe809c3b526b0fab31ef525e00a155e227f3d17f58a/multidict-6.9.1-cp312-cp312-musllinux_1_2_s390x.whl", hash = "sha256:3c95601ed98fad3f6e2f8fe809c3b526b0fab31ef525e00a155e227f3d17f58a" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:c148e8b596000dd3e4bfe206e70f3e666be18d72032e0012555f2373c52e35d6/multidict-6.9.1-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:c148e8b596000dd3e4bfe206e70f3e666be18d72032e0012555f2373c52e35d6" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:f9dad513626a33670f17cddc6078e30e311f444c957e8dbfc5b2b4603c8b4edb/multidict-6.9.1-cp312-cp312-win32.whl", hash = "sha256:f9dad513626a33670f17cddc6078e30e311f444c957e8dbfc5b2b4603c8b4edb" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:a16a1dc8529f9e734a41c3b856f3eae7ebacdc061dde3f8a844e0c7889c97203/multidict-6.9.1-cp312-cp312-win_amd64.whl", hash = "sha256:a16a1dc8529f9e734a41c3b856f3eae7ebacdc061dde3f8a844e0c7889c97203" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:361f7206cf341ba94fb015688f5c8b480f8e63bd58a4c14a48aeca7851a241cc/multidict-6.9.1-cp312-cp312-win_arm64.whl", hash = "sha256:361f7206cf341ba94fb015688f5c8b480f8e63bd58a4c14a48aeca7851a241cc" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/multidict/6.9.1/sha256:7bf6478188f4e47bf5686e8a33da4ae28bf43b1b2528d9ee144d28492bfac60b/multidict-6.9.1-py3-none-any.whl", hash = "sha256:7bf6478188f4e47bf5686e8a33da4ae28bf43b1b2528d9ee144d28492bfac60b" },
 ]
 
 [[package]]
@@ -1219,32 +1270,33 @@ wheels = [
 
 [[package]]
 name = "packaging"
-version = "26.2"
+version = "26.3"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/packaging/26.2/sha256:ff452ff5a3e828ce110190feff1178bb1f2ea2281fa2075aadb987c2fb221661/packaging-26.2.tar.gz", hash = "sha256:ff452ff5a3e828ce110190feff1178bb1f2ea2281fa2075aadb987c2fb221661" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/packaging/26.3/sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79/packaging-26.3.tar.gz", hash = "sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/packaging/26.2/sha256:5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e/packaging-26.2-py3-none-any.whl", hash = "sha256:5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/packaging/26.3/sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c/packaging-26.3-py3-none-any.whl", hash = "sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c" },
 ]
 
 [[package]]
 name = "pandas"
-version = "2.2.3"
+version = "3.0.6"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "python-dateutil" },
-    { name = "pytz" },
-    { name = "tzdata" },
+    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32'" },
 ]
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:4f18ba62b61d7e192368b84517265a99b4d7ee8912f8708660fb4a366cc82667/pandas-2.2.3.tar.gz", hash = "sha256:4f18ba62b61d7e192368b84517265a99b4d7ee8912f8708660fb4a366cc82667" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:66b07ef7315a31bfe1089cd3d71a7de781c9dca986762d0b4fe7c0ef17465d10/pandas-3.0.6.tar.gz", hash = "sha256:66b07ef7315a31bfe1089cd3d71a7de781c9dca986762d0b4fe7c0ef17465d10" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:b1d432e8d08679a40e2a6d8b2f9770a5c21793a6f9f47fdd52c5ce1948a5a8a9/pandas-2.2.3-cp312-cp312-macosx_10_9_x86_64.whl", hash = "sha256:b1d432e8d08679a40e2a6d8b2f9770a5c21793a6f9f47fdd52c5ce1948a5a8a9" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:a5a1595fe639f5988ba6a8e5bc9649af3baf26df3998a0abe56c02609392e0a4/pandas-2.2.3-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:a5a1595fe639f5988ba6a8e5bc9649af3baf26df3998a0abe56c02609392e0a4" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:5de54125a92bb4d1c051c0659e6fcb75256bf799a732a87184e5ea503965bce3/pandas-2.2.3-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:5de54125a92bb4d1c051c0659e6fcb75256bf799a732a87184e5ea503965bce3" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:fffb8ae78d8af97f849404f21411c95062db1496aeb3e56f146f0355c9989319/pandas-2.2.3-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:fffb8ae78d8af97f849404f21411c95062db1496aeb3e56f146f0355c9989319" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:6dfcb5ee8d4d50c06a51c2fffa6cff6272098ad6540aed1a76d15fb9318194d8/pandas-2.2.3-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:6dfcb5ee8d4d50c06a51c2fffa6cff6272098ad6540aed1a76d15fb9318194d8" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:062309c1b9ea12a50e8ce661145c6aab431b1e99530d3cd60640e255778bd43a/pandas-2.2.3-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:062309c1b9ea12a50e8ce661145c6aab431b1e99530d3cd60640e255778bd43a" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/2.2.3/sha256:59ef3764d0fe818125a5097d2ae867ca3fa64df032331b7e0917cf5d7bf66b13/pandas-2.2.3-cp312-cp312-win_amd64.whl", hash = "sha256:59ef3764d0fe818125a5097d2ae867ca3fa64df032331b7e0917cf5d7bf66b13" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:7dac2d65e9087e8e7b5a45fe15c4920911a221df061ab629943ce016489145c7/pandas-3.0.6-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:7dac2d65e9087e8e7b5a45fe15c4920911a221df061ab629943ce016489145c7" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:9dab635a549e58a053c7b0fa054dc0bd7be22f0ed9a720f4a85d5fb993276172/pandas-3.0.6-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:9dab635a549e58a053c7b0fa054dc0bd7be22f0ed9a720f4a85d5fb993276172" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:e3dccb584123b399c07562ac4d62543e90ede49ddf8ce3c13ffc64cbe828c281/pandas-3.0.6-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:e3dccb584123b399c07562ac4d62543e90ede49ddf8ce3c13ffc64cbe828c281" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:0704044b676496b8350e023b09f174a26772456c974a2b11c36bebb558c9490d/pandas-3.0.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0704044b676496b8350e023b09f174a26772456c974a2b11c36bebb558c9490d" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:e7c1905ef02c3d6d43d9dbd5b6ccb4da4870a0b0c821bbc103fbdb6f3ad2707b/pandas-3.0.6-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:e7c1905ef02c3d6d43d9dbd5b6ccb4da4870a0b0c821bbc103fbdb6f3ad2707b" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:569e114072b24fc4970c12e2b4bab252671668a40b324318903380cab0254c0c/pandas-3.0.6-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:569e114072b24fc4970c12e2b4bab252671668a40b324318903380cab0254c0c" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:2a8fc94be2ee5f1d86f97aacd8cc566f81680b6498e76f3007421bb5d98151bf/pandas-3.0.6-cp312-cp312-pyemscripten_2024_0_wasm32.whl", hash = "sha256:2a8fc94be2ee5f1d86f97aacd8cc566f81680b6498e76f3007421bb5d98151bf" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:3ef908d28590b3f42d7070e7ad8f9b34b442b260b7f3c1afb57e0040c58cdb1b/pandas-3.0.6-cp312-cp312-win_amd64.whl", hash = "sha256:3ef908d28590b3f42d7070e7ad8f9b34b442b260b7f3c1afb57e0040c58cdb1b" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pandas/3.0.6/sha256:f4e7c52eb108d752e7592268108fd3e98efd76d83a3125cdd06c621c2e44359b/pandas-3.0.6-cp312-cp312-win_arm64.whl", hash = "sha256:f4e7c52eb108d752e7592268108fd3e98efd76d83a3125cdd06c621c2e44359b" },
 ]
 
 [[package]]
@@ -1356,17 +1408,17 @@ wheels = [
 
 [[package]]
 name = "pyarrow"
-version = "24.0.0"
+version = "26.0.0"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:85fe721a14dd823aca09127acbb06c3ca723efbd436c004f16bca601b04dcc83/pyarrow-24.0.0.tar.gz", hash = "sha256:85fe721a14dd823aca09127acbb06c3ca723efbd436c004f16bca601b04dcc83" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:0cccd36e00ea3afeb52ded61f2721ce71f604853d70c45365c58324eb773d6ae/pyarrow-26.0.0.tar.gz", hash = "sha256:0cccd36e00ea3afeb52ded61f2721ce71f604853d70c45365c58324eb773d6ae" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:6233c9ed9ab9d1db47de57d9753256d9dcffbf42db341576099f0fd9f6bf4810/pyarrow-24.0.0-cp312-cp312-macosx_12_0_arm64.whl", hash = "sha256:6233c9ed9ab9d1db47de57d9753256d9dcffbf42db341576099f0fd9f6bf4810" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:f7616236ec1bc2b15bfdec22a71ab38851c86f8f05ff64f379e1278cf20c634a/pyarrow-24.0.0-cp312-cp312-macosx_12_0_x86_64.whl", hash = "sha256:f7616236ec1bc2b15bfdec22a71ab38851c86f8f05ff64f379e1278cf20c634a" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:1617043b99bd33e5318ae18eb2919af09c71322ef1ca46566cdafc6e6712fb66/pyarrow-24.0.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:1617043b99bd33e5318ae18eb2919af09c71322ef1ca46566cdafc6e6712fb66" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:6165461f55ef6314f026de6638d661188e3455d3ec49834556a0ebbdbace18bb/pyarrow-24.0.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:6165461f55ef6314f026de6638d661188e3455d3ec49834556a0ebbdbace18bb" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:3b13dedfe76a0ad2d1d859b0811b53827a4e9d93a0bcb05cf59333ab4980cc7e/pyarrow-24.0.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:3b13dedfe76a0ad2d1d859b0811b53827a4e9d93a0bcb05cf59333ab4980cc7e" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:25ea65d868eb04015cd18e6df2fbe98f07e5bda2abefabcb88fce39a947716f6/pyarrow-24.0.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:25ea65d868eb04015cd18e6df2fbe98f07e5bda2abefabcb88fce39a947716f6" },
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/24.0.0/sha256:295f0a7f2e242dabd513737cf076007dc5b2d59237e3eca37b05c0c6446f3826/pyarrow-24.0.0-cp312-cp312-win_amd64.whl", hash = "sha256:295f0a7f2e242dabd513737cf076007dc5b2d59237e3eca37b05c0c6446f3826" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:90ddaf7c625307ad52f31a9b25c34fe5e4897c7529ee3481135822b2b6842ff1/pyarrow-26.0.0-cp312-cp312-macosx_12_0_arm64.whl", hash = "sha256:90ddaf7c625307ad52f31a9b25c34fe5e4897c7529ee3481135822b2b6842ff1" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:ee341973f78a0b46e073d065e88e75026a9c584051e97f98a0d05d96c6bac7dd/pyarrow-26.0.0-cp312-cp312-macosx_12_0_x86_64.whl", hash = "sha256:ee341973f78a0b46e073d065e88e75026a9c584051e97f98a0d05d96c6bac7dd" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:01c863a18bd9c8412453dd0d92de6d0ee7b2b3d6fb079d9734a4b2a3c8bd4453/pyarrow-26.0.0-cp312-cp312-manylinux_2_28_aarch64.whl", hash = "sha256:01c863a18bd9c8412453dd0d92de6d0ee7b2b3d6fb079d9734a4b2a3c8bd4453" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:6a628922ba20705fa964ca73e4ef959c2fb2f14b9bbec5589a6a1e68e6257c85/pyarrow-26.0.0-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:6a628922ba20705fa964ca73e4ef959c2fb2f14b9bbec5589a6a1e68e6257c85" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:954d971b363b16ee41f89389a4053315dc71265f2ce5c2468eb0a910b1166268/pyarrow-26.0.0-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:954d971b363b16ee41f89389a4053315dc71265f2ce5c2468eb0a910b1166268" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:5d5768d03426abe6526d5274adefa00abf00a7f81118c46e98b5a46390f5549e/pyarrow-26.0.0-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:5d5768d03426abe6526d5274adefa00abf00a7f81118c46e98b5a46390f5549e" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pyarrow/26.0.0/sha256:cc903e1069e9dd5e9dcf780324c0112e27e051e422ecfaff574fb33ed65d9160/pyarrow-26.0.0-cp312-cp312-win_amd64.whl", hash = "sha256:cc903e1069e9dd5e9dcf780324c0112e27e051e422ecfaff574fb33ed65d9160" },
 ]
 
 [[package]]
@@ -1456,15 +1508,6 @@ dependencies = [
 sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pytorch-lightning/2.6.5/sha256:1c32cefa76a1a9c4c5250338272d961d1e48b180e68396849efe128538ddb28e/pytorch_lightning-2.6.5.tar.gz", hash = "sha256:1c32cefa76a1a9c4c5250338272d961d1e48b180e68396849efe128538ddb28e" }
 wheels = [
     { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pytorch-lightning/2.6.5/sha256:62d9c8549b2278fedc3364f0a5607a56c6063d18635008f8cf3fae8d802b0d76/pytorch_lightning-2.6.5-py3-none-any.whl", hash = "sha256:62d9c8549b2278fedc3364f0a5607a56c6063d18635008f8cf3fae8d802b0d76" },
-]
-
-[[package]]
-name = "pytz"
-version = "2026.2"
-source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pytz/2026.2/sha256:0e60b47b29f21574376f218fe21abc009894a2321ea16c6754f3cad6eb7cdd6a/pytz-2026.2.tar.gz", hash = "sha256:0e60b47b29f21574376f218fe21abc009894a2321ea16c6754f3cad6eb7cdd6a" }
-wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/pytz/2026.2/sha256:04156e608bee23d3792fd45c94ae47fae1036688e75032eea2e3bf0323d1f126/pytz-2026.2-py2.py3-none-any.whl", hash = "sha256:04156e608bee23d3792fd45c94ae47fae1036688e75032eea2e3bf0323d1f126" },
 ]
 
 [[package]]
@@ -1859,11 +1902,11 @@ wheels = [
 
 [[package]]
 name = "typing-extensions"
-version = "4.15.0"
+version = "4.16.0"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/typing-extensions/4.15.0/sha256:0cea48d173cc12fa28ecabc3b837ea3cf6f38c6d1136f85cbaaf598984861466/typing_extensions-4.15.0.tar.gz", hash = "sha256:0cea48d173cc12fa28ecabc3b837ea3cf6f38c6d1136f85cbaaf598984861466" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/typing-extensions/4.16.0/sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5/typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/typing-extensions/4.15.0/sha256:f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548/typing_extensions-4.15.0-py3-none-any.whl", hash = "sha256:f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/typing-extensions/4.16.0/sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8/typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8" },
 ]
 
 [[package]]
@@ -1886,11 +1929,11 @@ wheels = [
 
 [[package]]
 name = "urllib3"
-version = "2.8.0"
+version = "2.7.0"
 source = { registry = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/simple" }
-sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/urllib3/2.8.0/sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63/urllib3-2.8.0.tar.gz", hash = "sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63" }
+sdist = { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/urllib3/2.7.0/sha256:231e0ec3b63ceb14667c67be60f2f2c40a518cb38b03af60abc813da26505f4c/urllib3-2.7.0.tar.gz", hash = "sha256:231e0ec3b63ceb14667c67be60f2f2c40a518cb38b03af60abc813da26505f4c" }
 wheels = [
-    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/urllib3/2.8.0/sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3/urllib3-2.8.0-py3-none-any.whl", hash = "sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3" },
+    { url = "https://depot-read-api-python.us1.ddbuild.io/magicmirror/magicmirror/@current/files/urllib3/2.7.0/sha256:9fb4c81ebbb1ce9531cce37674bbc6f1360472bc18ca9a553ede278ef7276897/urllib3-2.7.0-py3-none-any.whl", hash = "sha256:9fb4c81ebbb1ce9531cce37674bbc6f1360472bc18ca9a553ede278ef7276897" },
 ]
 
 [[package]]
