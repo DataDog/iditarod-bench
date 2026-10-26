@@ -5,7 +5,7 @@ accelerate==1.14.0
     # via peft
 aiohappyeyeballs==2.6.2
     # via aiohttp
-aiohttp==3.14.3
+aiohttp==3.14.5
     # via
     #   fsspec
     #   torch-geometric
@@ -22,7 +22,7 @@ cbor==1.0.0
     # via trec-car-tools
 cbor2==6.1.2
     # via ranx
-certifi==2026.5.20
+certifi==2026.10.23
     # via requests
 charset-normalizer==3.4.7
     # via requests
@@ -395,7 +395,7 @@ tzdata==2026.2
     # via pandas
 unlzw3==0.2.3
     # via ir-datasets
-urllib3==2.7.0
+urllib3==2.8.0
     # via requests
 warc3-wet==0.2.5
     # via ir-datasets
@@ -403,7 +403,7 @@ warc3-wet-clueweb09==0.2.5
     # via ir-datasets
 xxhash==3.7.0
     # via datasets
-yarl==1.24.2
+yarl==1.25.1
     # via aiohttp
 zlib-state==0.1.12
     # via ir-datasets
