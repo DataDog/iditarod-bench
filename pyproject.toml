@@ -48,6 +48,7 @@ gpu = [
 [tool.uv]
 default-groups = ["dev"]
 package = true
+constraint-dependencies = ["setuptools>=84.2.1"]
 
 [tool.uv.extra-build-dependencies]
 flash-attn = [{ requirement = "torch", match-runtime = true }]
