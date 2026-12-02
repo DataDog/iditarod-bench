@@ -800,3 +800,121 @@ def test_iditarod_eval_partial_coverage_warns_by_default_and_fails_with_strict_a
                 "--strict",
             ]
         )
+
+
+def test_iditarod_eval_partial_intrinsic_handles_absent_classes_and_color_env(
+    tmp_path, monkeypatch, capsys
+):
+    import json
+
+    monkeypatch.setattr(
+        io, "_read_remote_parquet", lambda *a, **k: pytest.fail("Reached remote I/O")
+    )
+    root = tmp_path / "data"
+
+    def write_gt(task, parts, frame):
+        path = io.dataset_path(task, *parts, data_root=root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_parquet(path, index=False)
+
+    # Single-trace LB partial prediction: only one class is present in covered labels.
+    write_gt(
+        "lb",
+        ("datadog", "labels", "test.parquet"),
+        pd.DataFrame(
+            {"trace_id": ["d0", "d1"], "label": ["no_bottleneck", "has_bottleneck"]}
+        ),
+    )
+    write_gt(
+        "lb",
+        ("uber", "labels", "test.parquet"),
+        pd.DataFrame(
+            {"trace_id": ["u0", "u1"], "label": ["no_bottleneck", "has_bottleneck"]}
+        ),
+    )
+    one_lb = tmp_path / "one_lb.csv"
+    pd.DataFrame({"trace_id": ["d0"], "score": [0.1]}).to_csv(one_lb, index=False)
+    lb_json = tmp_path / "one_lb.json"
+
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    eval_cli.main(
+        [
+            "eval",
+            "--task",
+            "lb",
+            "--predictions",
+            str(one_lb),
+            "--data-root",
+            str(root),
+            "--offline",
+            "--output",
+            str(lb_json),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert "\033[1;31m" in captured.err
+    assert "====" in captured.out
+    payload = json.loads(lb_json.read_text())
+    assert payload["complete"] is False
+    assert payload["evaluated_rows"] == 1
+    assert payload["metrics"][0]["auroc"] is None
+    assert payload["metrics"][0]["auprc"] is None
+    assert payload["metrics"][0]["balanced_accuracy"] is None
+    assert payload["metrics"][0]["accuracy"] == 1.0
+
+    # NO_COLOR suppresses ANSI escape sequences even when FORCE_COLOR is set.
+    monkeypatch.setenv("NO_COLOR", "1")
+    eval_cli.main(
+        [
+            "eval",
+            "--task",
+            "lb",
+            "--predictions",
+            str(one_lb),
+            "--data-root",
+            str(root),
+            "--offline",
+        ]
+    )
+    assert "\033[1;31m" not in capsys.readouterr().err
+
+    # Multi-source EP partial prediction: datadog has all 3 classes, uber has 1 trace (1 class).
+    write_gt(
+        "ep",
+        ("datadog", "labels", "test.parquet"),
+        pd.DataFrame(
+            {
+                "trace_id": ["d0", "d1", "d2"],
+                "label": ["isolated", "propagated", "no_error"],
+            }
+        ),
+    )
+    write_gt(
+        "ep",
+        ("uber", "labels", "test.parquet"),
+        pd.DataFrame(
+            {
+                "trace_id": ["u0", "u1", "u2"],
+                "label": ["isolated", "propagated", "no_error"],
+            }
+        ),
+    )
+    ep_partial = tmp_path / "ep_partial.csv"
+    pd.DataFrame(
+        {
+            "trace_id": ["d0", "d1", "d2", "u0"],
+            "prob_isolated": [0.9, 0.05, 0.05, 0.8],
+            "prob_propagated": [0.05, 0.9, 0.05, 0.1],
+            "prob_no_error": [0.05, 0.05, 0.9, 0.1],
+        }
+    ).to_csv(ep_partial, index=False)
+    ep_metrics = evaluate_predictions("ep", ep_partial, data_root=root, download=False)
+    dd_row = ep_metrics.loc[ep_metrics["source"].eq("datadog")].iloc[0]
+    uber_row = ep_metrics.loc[ep_metrics["source"].eq("uber")].iloc[0]
+    all_row = ep_metrics.loc[ep_metrics["source"].eq("all")].iloc[0]
+    assert dd_row["auprc_macro"] == 1.0
+    assert np.isnan(uber_row["auprc_macro"])
+    assert np.isnan(uber_row["auroc_macro"])
+    assert uber_row["accuracy_micro"] == 1.0
+    assert all_row["auprc_macro"] == 1.0

@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import sys
 import warnings
 from dataclasses import dataclass
@@ -314,10 +315,15 @@ def _evaluate_intrinsic(
             predictions_df["trace_id"].isin(covered_ids)
         ].reset_index(drop=True)
 
+    allow_missing = not strict
     if task == "ep":
-        metrics_df = evaluate_ep_by_source(predictions_df, labels_df, task)
+        metrics_df = evaluate_ep_by_source(
+            predictions_df, labels_df, task, allow_missing_classes=allow_missing
+        )
     else:
-        metrics_df = evaluate_lb_by_source(predictions_df, labels_df, task)
+        metrics_df = evaluate_lb_by_source(
+            predictions_df, labels_df, task, allow_missing_classes=allow_missing
+        )
     return EvaluationReport(
         task=task,
         metrics=metrics_df,
@@ -506,7 +512,11 @@ def _handle_coverage_gap(
     if strict:
         raise ValueError(message)
     banner = f"\n[WARNING] {message}\n"
-    if hasattr(sys.stderr, "isatty") and sys.stderr.isatty():
+    use_color = not os.environ.get("NO_COLOR") and (
+        bool(os.environ.get("FORCE_COLOR"))
+        or (hasattr(sys.stderr, "isatty") and sys.stderr.isatty())
+    )
+    if use_color:
         print(f"{_RED_BOLD}{banner}{_RESET}", file=sys.stderr)
     else:
         print(banner, file=sys.stderr)

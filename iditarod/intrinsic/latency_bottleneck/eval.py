@@ -31,6 +31,8 @@ def evaluate(
     predictions_df: pd.DataFrame,
     labels_df: pd.DataFrame,
     task: str,
+    *,
+    allow_missing_classes: bool = False,
 ) -> pd.DataFrame:
     """Compute bottleneck-positive binary classification metrics."""
     _validate_task(task)
@@ -39,6 +41,7 @@ def evaluate(
         labels_df,
         LATENCY_BOTTLENECK_LABELS,
         positive_label=POSITIVE_LABEL,
+        allow_missing_classes=allow_missing_classes,
     )
 
 
@@ -46,6 +49,8 @@ def evaluate_by_source(
     predictions_df: pd.DataFrame,
     labels_df: pd.DataFrame,
     task: str,
+    *,
+    allow_missing_classes: bool = False,
 ) -> pd.DataFrame:
     """Evaluate bottleneck-positive metrics by source and pooled population."""
     _validate_task(task)
@@ -54,6 +59,7 @@ def evaluate_by_source(
         labels_df,
         LATENCY_BOTTLENECK_LABELS,
         positive_label=POSITIVE_LABEL,
+        allow_missing_classes=allow_missing_classes,
     )
 
 
