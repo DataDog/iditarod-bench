@@ -1,6 +1,4 @@
-"""The remote allowlist fails closed at resolution and at every HF loading boundary."""
-
-import re
+"""The remote model allowlist and dataset URI builder fail closed on invalid inputs."""
 
 import pytest
 import torch
@@ -11,12 +9,7 @@ from baselines.tr import datamodule as tr_data
 from baselines.trace_encoder.data import language as language_data
 from baselines.trace_encoder.models.language_encoder import embeddinggemma, language
 from iditarod import io
-from iditarod.config import (
-    HF_DATASET_REPOS,
-    HF_DATASET_REVISIONS,
-    TASK_VERSIONS,
-    pinned_hf_dataset_revision,
-)
+from iditarod.config import HF_DATASET_REPOS
 
 
 @pytest.mark.parametrize(
@@ -61,37 +54,22 @@ def test_unknown_models_rejected_before_any_hf_io(
             load()
 
 
-def test_dataset_revisions_pin_all_released_tasks_to_40_hex_shas():
-    assert set(HF_DATASET_REPOS) == set(TASK_VERSIONS) == {"ep", "lb", "tr", "fd"}
-    assert set(HF_DATASET_REVISIONS) == set(TASK_VERSIONS.items())
-    for (task, version), sha in HF_DATASET_REVISIONS.items():
-        assert re.fullmatch(r"[0-9a-f]{40}", sha)
-        assert pinned_hf_dataset_revision(task) == sha
-        assert pinned_hf_dataset_revision(task, version) == sha
+def test_hf_dataset_uri_uses_datadog_repos_and_optional_revision():
+    assert set(HF_DATASET_REPOS) == {"ep", "lb", "tr", "fd"}
+    for task, repo in HF_DATASET_REPOS.items():
         assert (
             io.hf_dataset_uri(task, "labels", "test.parquet")
-            == f"hf://datasets/{HF_DATASET_REPOS[task]}@{sha}/labels/test.parquet"
+            == f"hf://datasets/{repo}/labels/test.parquet"
+        )
+        assert (
+            io.hf_dataset_uri(task, "labels", "test.parquet", revision="v1")
+            == f"hf://datasets/{repo}@v1/labels/test.parquet"
         )
 
 
-@pytest.mark.parametrize("task", ["ep", "lb", "tr", "fd"])
-@pytest.mark.parametrize("version", ["0.0.0", "9.9.9", "fixture"])
-def test_unpinned_dataset_versions_fail_closed_before_remote_io(
-    monkeypatch, tmp_path, task, version
-):
-    monkeypatch.setattr(
-        io, "_read_remote_parquet", lambda *a, **k: pytest.fail("Reached remote I/O")
-    )
-    with pytest.raises(ValueError, match="no pinned Hugging Face revision"):
-        pinned_hf_dataset_revision(task, version)
-    with pytest.raises(ValueError, match="no pinned Hugging Face revision"):
-        io.read_parquet(
-            task, "labels", "test.parquet", data_root=tmp_path, version=version
-        )
-
-
-def test_unknown_dataset_task_fails_closed():
-    with pytest.raises(ValueError, match="Unknown public task"):
-        pinned_hf_dataset_revision("eo")
+def test_hf_dataset_uri_rejects_unknown_tasks_and_unsafe_revisions():
     with pytest.raises(ValueError, match="Unknown public task"):
         io.hf_dataset_uri("eo", "labels", "test.parquet")
+    for bad_rev in ("", "..", "main/sub", "a\\b"):
+        with pytest.raises(ValueError, match="components"):
+            io.hf_dataset_uri("ep", "labels", "test.parquet", revision=bad_rev)

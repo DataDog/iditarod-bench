@@ -238,8 +238,6 @@ def test_fd_lazy_remote_instance_projects_columns_without_raw_cache(
     assert not root.exists()  # No raw Parquet, lock, temporary file or directory.
     with pytest.raises(FileNotFoundError, match="i1.parquet"):
         load_instance_traces(subtask, "i1", data_root=root, download=False)
-    with pytest.raises(ValueError, match="no pinned Hugging Face revision"):
-        load_instance_traces(subtask, "i1", "fixture", data_root=root)
     assert len(requests) == 2
 
 
@@ -535,8 +533,6 @@ def test_tr_remote_objects_budget_projection_and_no_raw_cache(
     assert not root.exists()
     with pytest.raises(FileNotFoundError, match="traces.parquet"):
         load_tr_data(B=budget, data_root=root, download=False)
-    with pytest.raises(ValueError, match="no pinned Hugging Face revision"):
-        load_tr_data(B=budget, version="fixture", data_root=root)
     assert len(requests) == 8
 
 
@@ -629,14 +625,6 @@ def test_intrinsic_remote_objects_sources_classes_projection_and_no_raw_cache(
             task=task,
             data_root=root,
             download=False,
-            train_source=train_source,
-            test_sources=test_sources,
-        )
-    with pytest.raises(ValueError, match="no pinned Hugging Face revision"):
-        loader(
-            task=task,
-            version="fixture",
-            data_root=root,
             train_source=train_source,
             test_sources=test_sources,
         )

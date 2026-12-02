@@ -584,3 +584,219 @@ def test_iditarod_eval_cli_evaluates_all_four_tasks_without_loading_traces(
     assert tuned_fd.iloc[0]["threshold"] == 0.28
     assert tuned_fd.iloc[0]["f1"] == 1.0
     assert "Results:" in capsys.readouterr().out
+
+
+def test_iditarod_eval_lb_single_score_and_extra_columns(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        io, "_read_remote_parquet", lambda *a, **k: pytest.fail("Reached remote I/O")
+    )
+    root = tmp_path / "data"
+    for source, ids in (("datadog", ["d0", "d1"]), ("uber", ["u0", "u1"])):
+        path = io.dataset_path("lb", source, "labels", "test.parquet", data_root=root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(
+            {"trace_id": ids, "label": ["no_bottleneck", "has_bottleneck"]}
+        ).to_parquet(path, index=False)
+
+    score_csv = tmp_path / "lb_score.csv"
+    pd.DataFrame(
+        {
+            "trace_id": ["d0", "d1", "u0", "u1"],
+            "source": ["datadog", "datadog", "uber", "uber"],
+            "score": [0.1, 0.9, 0.2, 0.8],
+        }
+    ).to_csv(score_csv, index=False)
+    two_col_csv = tmp_path / "lb_probs.csv"
+    pd.DataFrame(
+        {
+            "trace_id": ["d0", "d1", "u0", "u1"],
+            "prob_no_bottleneck": [0.9, 0.1, 0.8, 0.2],
+            "prob_has_bottleneck": [0.1, 0.9, 0.2, 0.8],
+        }
+    ).to_csv(two_col_csv, index=False)
+
+    from_score = evaluate_predictions("lb", score_csv, data_root=root, download=False)
+    from_probs = evaluate_predictions("lb", two_col_csv, data_root=root, download=False)
+    pd.testing.assert_frame_equal(from_score, from_probs)
+
+    bad_score = pd.DataFrame(
+        {"trace_id": ["d0", "d1", "u0", "u1"], "score": [-0.1, 0.9, 0.2, 0.8]}
+    )
+    with pytest.raises(ValueError, match="\\[0, 1\\]"):
+        evaluate_predictions("lb", bad_score, data_root=root, download=False)
+
+
+def test_iditarod_eval_partial_coverage_warns_by_default_and_fails_with_strict_and_exports_json(
+    tmp_path, monkeypatch, capsys
+):
+    import json
+
+    monkeypatch.setattr(
+        io, "_read_remote_parquet", lambda *a, **k: pytest.fail("Reached remote I/O")
+    )
+    root = tmp_path / "data"
+
+    def write_gt(task, parts, frame):
+        path = io.dataset_path(task, *parts, data_root=root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_parquet(path, index=False)
+
+    # LB: predict only datadog traces while leaving uber missing (without --sources datadog).
+    write_gt(
+        "lb",
+        ("datadog", "labels", "test.parquet"),
+        pd.DataFrame(
+            {"trace_id": ["d0", "d1"], "label": ["no_bottleneck", "has_bottleneck"]}
+        ),
+    )
+    write_gt(
+        "lb",
+        ("uber", "labels", "test.parquet"),
+        pd.DataFrame(
+            {"trace_id": ["u0", "u1"], "label": ["no_bottleneck", "has_bottleneck"]}
+        ),
+    )
+    lb_partial = tmp_path / "lb_partial.csv"
+    pd.DataFrame({"trace_id": ["d0", "d1", "extra"], "score": [0.1, 0.9, 0.5]}).to_csv(
+        lb_partial, index=False
+    )
+    lb_json = tmp_path / "lb_report.json"
+    eval_cli.main(
+        [
+            "eval",
+            "--task",
+            "lb",
+            "--predictions",
+            str(lb_partial),
+            "--data-root",
+            str(root),
+            "--offline",
+            "--json",
+            "--output",
+            str(lb_json),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert "[WARNING] Incomplete test coverage for lb" in captured.err
+    assert "missing 2/4 test traces" in captured.err
+    assert "ignoring 1 extra row(s)" in captured.err
+    payload = json.loads(captured.out)
+    assert payload == json.loads(lb_json.read_text())
+    assert payload["complete"] is False
+    assert payload["expected_rows"] == 4
+    assert payload["evaluated_rows"] == 2
+    assert payload["missing_rows"] == 2
+    assert payload["extra_rows"] == 1
+
+    with pytest.raises(ValueError, match="Incomplete test coverage for lb"):
+        eval_cli.main(
+            [
+                "eval",
+                "--task",
+                "lb",
+                "--predictions",
+                str(lb_partial),
+                "--data-root",
+                str(root),
+                "--offline",
+                "--strict",
+            ]
+        )
+
+    # TR: every query_id is present, but one candidate (query_id, trace_id) pair is omitted.
+    write_gt(
+        "tr",
+        ("queries", "queries.parquet"),
+        pd.DataFrame({"query_id": ["q1"], "nlq": ["q"], "taxonomy": ["rum"]}),
+    )
+    write_gt(
+        "tr",
+        ("qrels", "B1", "test.parquet"),
+        pd.DataFrame(
+            {
+                "query_id": ["q1", "q1", "q1"],
+                "trace_id": ["t1", "t2", "t3"],
+                "relevance": [3, 0, 0],
+            }
+        ),
+    )
+    tr_partial = tmp_path / "tr_partial.csv"
+    pd.DataFrame(
+        {"query_id": ["q1", "q1"], "trace_id": ["t1", "t2"], "score": [0.9, 0.1]}
+    ).to_csv(tr_partial, index=False)
+    capsys.readouterr()
+    eval_cli.main(
+        [
+            "eval",
+            "--task",
+            "tr",
+            "--B",
+            "1",
+            "--predictions",
+            str(tr_partial),
+            "--data-root",
+            str(root),
+            "--offline",
+        ]
+    )
+    tr_err = capsys.readouterr().err
+    assert "missing 1/3 test qrel (query_id, trace_id) pairs" in tr_err
+    with pytest.raises(ValueError, match="missing 1/3 test qrel"):
+        eval_cli.main(
+            [
+                "eval",
+                "--task",
+                "tr",
+                "--B",
+                "1",
+                "--predictions",
+                str(tr_partial),
+                "--data-root",
+                str(root),
+                "--offline",
+                "--strict",
+            ]
+        )
+
+    # FD: partial test instances warn by default and fail under --strict.
+    write_gt(
+        "fd",
+        ("FD-30s", "labels", "test.parquet"),
+        pd.DataFrame({"instance_id": ["i1", "i2", "i3"], "label": [0, 1, 0]}),
+    )
+    fd_partial = tmp_path / "fd_partial.csv"
+    pd.DataFrame({"instance_id": ["i1", "i2"], "score": [0.1, 0.9]}).to_csv(
+        fd_partial, index=False
+    )
+    capsys.readouterr()
+    eval_cli.main(
+        [
+            "eval",
+            "--task",
+            "fd",
+            "--subtask",
+            "FD-30s",
+            "--predictions",
+            str(fd_partial),
+            "--data-root",
+            str(root),
+            "--offline",
+        ]
+    )
+    assert "missing 1/3 test instances" in capsys.readouterr().err
+    with pytest.raises(ValueError, match="missing 1/3 test instances"):
+        eval_cli.main(
+            [
+                "eval",
+                "--task",
+                "fd",
+                "--subtask",
+                "FD-30s",
+                "--predictions",
+                str(fd_partial),
+                "--data-root",
+                str(root),
+                "--offline",
+                "--strict",
+            ]
+        )

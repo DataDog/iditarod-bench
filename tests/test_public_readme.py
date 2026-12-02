@@ -206,7 +206,8 @@ def test_readme_load_and_evaluate_examples_execute(readme_data, monkeypatch):
     assert eval_ns["metrics"]["auprc_macro"].tolist() == [1.0, 1.0, 1.0]
 
     bash_blocks = [c for lang, c in code_blocks(EVALUATE) if lang == "bash"]
-    assert len(bash_blocks) == 1
+    assert len(bash_blocks) == 2
+    assert "(or .parquet)" not in EVALUATE
     cli_lines = [
         shlex.split(line) for line in bash_blocks[0].splitlines() if line.strip()
     ]
@@ -217,6 +218,12 @@ def test_readme_load_and_evaluate_examples_execute(readme_data, monkeypatch):
         parsed = parser.parse_args(tokens[1:])
         assert parsed.command == "eval"
         assert parsed.predictions == "predictions.csv"
+
+    help_tokens = shlex.split(bash_blocks[1].strip())
+    assert help_tokens == ["iditarod", "eval", "--help"]
+    with pytest.raises(SystemExit) as help_exit:
+        parser.parse_args(help_tokens[1:])
+    assert help_exit.value.code == 0
 
 
 def test_baselines_readme_commands_and_batch_launchers_are_inspectable(tmp_path):

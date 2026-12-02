@@ -1,18 +1,20 @@
 """Command-line interface for official Iditarod prediction evaluation.
 
     iditarod eval --task ep --predictions predictions.csv
+    iditarod eval --task lb --predictions predictions.csv
     iditarod eval --task tr --B 1 --predictions predictions.csv
     iditarod eval --task fd --subtask FD-30s --predictions predictions.csv
 """
 
 import argparse
+import json
 from pathlib import Path
 from typing import Sequence
 
 import pandas as pd
 
-from iditarod.config import FD_SUBTASKS, INTRINSIC_SOURCES, TASK_VERSIONS
-from iditarod.eval import evaluate_predictions, write_table
+from iditarod.config import FD_SUBTASKS, HF_DATASET_REPOS, INTRINSIC_SOURCES
+from iditarod.eval import evaluate_predictions_report, write_report
 from iditarod.fd.eval import print_results as print_fd_results
 from iditarod.intrinsic.error_pattern.eval import print_results as print_ep_results
 from iditarod.intrinsic.latency_bottleneck.eval import print_results as print_lb_results
@@ -35,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--task",
         required=True,
-        choices=tuple(sorted(TASK_VERSIONS)),
+        choices=tuple(sorted(HF_DATASET_REPOS)),
         help="Benchmark task identifier",
     )
     p.add_argument(
@@ -70,9 +72,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="Operating-point score threshold for FD (default: 0.5)",
     )
     p.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail with an error if test predictions are incomplete or contain extra IDs",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        dest="print_json",
+        help="Print structured JSON output to stdout instead of a formatted table",
+    )
+    p.add_argument(
         "--output",
         default=None,
-        help="Optional path to save the computed metrics (.csv or .parquet)",
+        help="Optional path to save results (.json, .csv, or .parquet)",
     )
     p.add_argument(
         "--data-root",
@@ -110,25 +123,29 @@ def _print_task_results(
 def main(argv: Sequence[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
-    results_df = evaluate_predictions(
+    report = evaluate_predictions_report(
         args.task,
         args.predictions,
         sources=args.sources,
         B=args.B,
         subtask=args.subtask,
         threshold=args.threshold,
+        strict=args.strict,
         data_root=args.data_root,
         download=args.download,
     )
-    _print_task_results(
-        args.task,
-        results_df,
-        B=args.B,
-        subtask=args.subtask,
-        label=Path(args.predictions).stem,
-    )
+    if args.print_json:
+        print(json.dumps(report.to_dict(), indent=2))
+    else:
+        _print_task_results(
+            args.task,
+            report.metrics,
+            B=args.B,
+            subtask=args.subtask,
+            label=Path(args.predictions).stem,
+        )
     if args.output is not None:
-        write_table(results_df, Path(args.output))
+        write_report(report, Path(args.output))
 
 
 if __name__ == "__main__":

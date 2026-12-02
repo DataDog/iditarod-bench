@@ -38,7 +38,7 @@ pip install "git+https://github.com/DataDog/iditarod-bench.git"
 
 ## Evaluate Predictions
 
-Run the official evaluator on a `predictions.csv` (or `.parquet`) file. Only the test ground-truth labels are fetched from Hugging Face:
+Run the official evaluator on a `predictions.csv` file. Only the test ground-truth labels are fetched from Hugging Face:
 
 ```bash
 iditarod eval --task ep --predictions predictions.csv
@@ -47,7 +47,13 @@ iditarod eval --task tr --B 1 --predictions predictions.csv
 iditarod eval --task fd --subtask FD-30s --predictions predictions.csv --threshold 0.5
 ```
 
-Pass `--output metrics.csv` to save the evaluation table, or call `evaluate_predictions` from Python:
+Inspect all CLI flags and output options (`--output metrics.json`, `--output metrics.csv`, `--strict`, `--offline`):
+
+```bash
+iditarod eval --help
+```
+
+Or call `evaluate_predictions` from Python:
 
 ```python
 from iditarod.eval import evaluate_predictions
@@ -60,7 +66,7 @@ Expected columns in `predictions.csv`:
 | Task | Required Columns | Notes |
 | --- | --- | --- |
 | `ep` | `trace_id`, `prob_isolated`, `prob_propagated`, `prob_no_error` | Class probabilities summing to `1.0` per test trace |
-| `lb` | `trace_id`, `score` | Bottleneck probability in `[0, 1]` per test trace (`prob_no_bottleneck`, `prob_has_bottleneck` also accepted) |
+| `lb` | `trace_id`, `score` | Bottleneck probability in `[0, 1]` per test trace |
 | `tr` | `query_id`, `trace_id`, `score` | Relevance score for every candidate `(query_id, trace_id)` pair in `test.parquet` |
 | `fd` | `instance_id`, `score` | Faulty-deployment score per test deployment (`--threshold` defaults to `0.5` and can be calibrated on a validation split via `iditarod.fd.eval.best_f1_threshold`) |
 

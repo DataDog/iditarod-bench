@@ -2,7 +2,7 @@
 
 ``data_root`` contains local task prefixes such as ``TraceRetrieval/v0.2.3``.
 Parquet reads prefer manual local files, otherwise project columns directly
-from the pinned Hugging Face dataset revision without persisting raw files.
+from the Hugging Face dataset repository without persisting raw files.
 """
 
 import hashlib
@@ -17,7 +17,6 @@ from iditarod.config import (
     DEFAULT_DATA_ROOT,
     HF_DATASET_REPOS,
     TASK_PREFIXES,
-    pinned_hf_dataset_revision,
 )
 
 
@@ -52,15 +51,23 @@ def dataset_path(
 def hf_dataset_uri(
     task: str,
     *parts: str,
-    version: str | None = None,
+    revision: str | None = None,
 ) -> str:
-    """Pinned Hugging Face Hub URI for one released Parquet object."""
+    """Hugging Face Hub URI for one released Parquet object."""
+    try:
+        repo = HF_DATASET_REPOS[task]
+    except KeyError:
+        raise ValueError(
+            f"Unknown public task {task!r}, expected one of {sorted(HF_DATASET_REPOS)}"
+        ) from None
     _validate_parts(parts)
-    sha = pinned_hf_dataset_revision(task, version)
-    repo = HF_DATASET_REPOS[task]
+    base = f"hf://datasets/{repo}"
+    if revision is not None:
+        _validate_parts((revision,))
+        base = f"{base}@{revision}"
     if not parts:
-        return f"hf://datasets/{repo}@{sha}"
-    return "/".join((f"hf://datasets/{repo}@{sha}", *parts))
+        return base
+    return "/".join((base, *parts))
 
 
 def read_parquet(
@@ -71,7 +78,7 @@ def read_parquet(
     download: bool = True,
     columns: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Read one local or pinned Hugging Face Parquet object, without a raw disk cache.
+    """Read one local or Hugging Face Parquet object, without a raw disk cache.
 
     ``download`` permits remote reads for compatibility with task-loader options.
     When false, a missing local file raises before any filesystem/network setup.
@@ -82,7 +89,7 @@ def read_parquet(
         return pd.read_parquet(path, engine="pyarrow", columns=columns)
     if not download:
         raise FileNotFoundError(path)
-    uri = hf_dataset_uri(task, *parts, version=version)
+    uri = hf_dataset_uri(task, *parts)
     return _read_remote_parquet(uri, columns=columns)
 
 
