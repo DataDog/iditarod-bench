@@ -17,7 +17,7 @@ def test_read_parquet_local_projection_and_offline_missing_file(
     def no_network(*args, **kwargs):
         pytest.fail("A local/offline read must not set up remote transport")
 
-    monkeypatch.setattr(io.fs, "S3FileSystem", no_network)
+    monkeypatch.setattr(io, "_read_remote_parquet", no_network)
     root = tmp_path / "local"
     path = io.dataset_path(task, "fixture.parquet", data_root=root, version="fixture")
     path.parent.mkdir(parents=True)
@@ -73,7 +73,7 @@ def test_home_alias_uses_same_local_file_and_cache_identity(tmp_path, monkeypatc
     def no_remote(*args, **kwargs):
         pytest.fail("A home-directory alias must use the local file, even when online")
 
-    monkeypatch.setattr(io.fs, "S3FileSystem", no_remote)
+    monkeypatch.setattr(io, "_read_remote_parquet", no_remote)
     root = tmp_path / "manual"
     parts = ("FD-30s", "traces", "i1.parquet")
     path = io.dataset_path("fd", *parts, data_root=root)
@@ -143,7 +143,9 @@ import pandas as pd
 from iditarod import io
 from iditarod.config import ERROR_TASK_LABELS, LATENCY_BOTTLENECK_LABELS
 from iditarod.intrinsic.data import probability_columns
-io.fs.S3FileSystem = no_network
+io._read_remote_parquet = no_network
+from iditarod.__main__ import main as eval_cli_main
+from iditarod.eval import evaluate_predictions
 from iditarod.tr.data import load_tr_data
 from iditarod.fd.data import load_fd_data, load_instance_traces
 from iditarod.intrinsic.error_pattern.data import load_error_task_data
@@ -221,6 +223,13 @@ for task, classes, loader, evaluate in [
     assert result["source"].tolist() == ["datadog", "uber", "all"]
     assert result["n"].tolist() == [len(classes), len(classes), 2 * len(classes)]
     assert result["auprc_macro" if task == "ep" else "auprc"].tolist() == [1.0] * 3
+    pred_csv = root / f"{task}_preds.csv"
+    out_csv = root / f"{task}_metrics.csv"
+    predictions.to_csv(pred_csv, index=False)
+    eval_cli_main(["eval", "--task", task, "--predictions", str(pred_csv), "--data-root", str(root), "--offline", "--output", str(out_csv)])
+    pd.testing.assert_frame_equal(pd.read_csv(out_csv), evaluate_predictions(task, pred_csv, data_root=root, download=False))
+    pred_csv.unlink()
+    out_csv.unlink()
     assert inventory() == before
 assert not any(name == "baselines" or name.startswith("baselines.") for name in sys.modules)
 print("credential-free dataset API operations passed")

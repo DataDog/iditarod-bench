@@ -22,9 +22,9 @@ def load_fd_data(
     data_root: str | Path | None = None,
     download: bool = True,
 ) -> dict[str, pd.DataFrame]:
-    """Load FD labels and time series for one subtask from a local/public tree.
+    """Load FD labels and time series for one subtask from a local tree or Hugging Face.
 
-    Missing files are read directly from anonymous S3 unless ``download=False``.
+    Missing files are read directly from Hugging Face unless ``download=False``.
     No raw files are cached. Traces are loaded separately, per instance, and never
     fetched here, since time-series baselines only need labels and time series.
     """
@@ -68,7 +68,7 @@ def load_instance_traces(
     """Read one FD instance (one row per span), with local or remote projection.
 
     Prefer a local/manual file. Otherwise read only this instance directly from
-    anonymous S3 without persisting raw Parquet. ``download=False`` is offline.
+    Hugging Face without persisting raw Parquet. ``download=False`` is offline.
     No other instance or subtask is fetched.
     """
     _validate_subtask(subtask)

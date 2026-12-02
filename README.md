@@ -1,233 +1,119 @@
-# Iditarod
-
 <p align="center">
-  <a href="https://www.python.org/downloads/">
-    <img src="https://img.shields.io/badge/python-3.12-blue.svg" alt="Python 3.12">
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/iditarod-logo-dark.png">
+    <img alt="Iditarod: Multi-task benchmark for trace modeling" src="assets/iditarod-logo-light.png" width="680">
+  </picture>
 </p>
 
-A benchmark for learning from distributed traces, with four tasks.
+<p align="center">
+  <a href="https://www.python.org/downloads/"><img alt="Python 3.12" src="assets/python-badge.svg"></a>&nbsp;<a href="LICENSE"><img alt="License: Apache-2.0" src="assets/license-badge.svg"></a>&nbsp;<a href="https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0"><img alt="Iditarod Collection" src="assets/collection-badge.svg"></a>&nbsp;<a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="assets/leaderboard-badge.svg"></a>
+</p>
+
+# Iditarod
+
+A multi-task benchmark for representation learning and machine learning on distributed execution traces across four operational tasks: Error Pattern (`EP`), Latency Bottleneck (`LB`), Trace Retrieval (`TR`), and Faulty Deployment (`FD`).
+
+<p align="center">
+  <img alt="Overview of the four Iditarod tasks" src="assets/iditarod-all-tasks.png" width="820">
+</p>
+
+## Tasks and Datasets
+
+All four datasets are hosted on Hugging Face in the [Iditarod Collection](https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0). Each dataset card documents its Parquet layout, column schemas, and task-specific examples:
+
+| Task | Hugging Face Dataset | Splits and Axes | Size |
+| --- | --- | --- | --- |
+| **EP:** Error Pattern | [Datadog/Iditarod-EP](https://huggingface.co/datasets/Datadog/Iditarod-EP) | `datadog` and `uber` (`isolated`, `propagated`, `no_error`) | 0.17 GB |
+| **LB:** Latency Bottleneck | [Datadog/Iditarod-LB](https://huggingface.co/datasets/Datadog/Iditarod-LB) | `datadog` and `uber` (`no_bottleneck`, `has_bottleneck`) | 0.08 GB |
+| **TR:** Trace Retrieval | [Datadog/Iditarod-TR](https://huggingface.co/datasets/Datadog/Iditarod-TR) | Query relaxation budgets `B=1` and `B=3` | 0.70 GB |
+| **FD:** Faulty Deployment | [Datadog/Iditarod-FD](https://huggingface.co/datasets/Datadog/Iditarod-FD) | Observation windows `FD-30s`, `FD-1m`, `FD-5m`, `FD-10m` | 354.7 GB |
 
 ## Installation
 
-We strongly recommend [uv](https://docs.astral.sh/uv/getting-started/installation/) for this project. If needed, install it on macOS or Linux:
+Install the lightweight `iditarod` evaluation SDK and CLI in any Python 3.12 environment (no PyTorch or baseline training stack required):
 
 ```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+pip install "git+https://github.com/DataDog/iditarod-bench.git"
 ```
 
-From the repository root, this creates `.venv` and installs the project and its locked dependencies:
+## Evaluate Predictions
+
+Run the official evaluator on a `predictions.csv` file. Only the test ground-truth labels are fetched from Hugging Face:
 
 ```bash
-uv sync --locked
+iditarod eval --task ep --predictions predictions.csv
+iditarod eval --task lb --predictions predictions.csv --sources datadog uber
+iditarod eval --task tr --B 1 --predictions predictions.csv
+iditarod eval --task fd --subtask FD-30s --predictions predictions.csv --threshold 0.5
 ```
 
-`uv run` uses this environment without manual activation.
+Inspect all CLI flags and output options (`--output metrics.json`, `--output metrics.csv`, `--strict`, `--offline`):
 
-Optional FlashAttention is available with `uv sync --locked --group gpu` in a compatible Linux/CUDA build environment.
-
-## Overview
-
-### Datasets
-
-Datasets are hosted for review purposes at https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/.
-
-```text
-iditarod-iclr-27/
-├── ErrorPattern/v0.4.0/
-│   ├── datadog/
-│   │   ├── labels/
-│   │   │   ├── train.parquet
-│   │   │   └── test.parquet
-│   │   └── traces/traces.parquet
-│   └── uber/
-│       ├── labels/
-│       │   ├── train.parquet
-│       │   └── test.parquet
-│       └── traces/traces.parquet
-├── LatencyBottleneck/v0.2.2/
-│   ├── datadog/
-│   │   ├── labels/
-│   │   │   ├── train.parquet
-│   │   │   └── test.parquet
-│   │   └── traces/traces.parquet
-│   └── uber/
-│       ├── labels/
-│       │   ├── train.parquet
-│       │   └── test.parquet
-│       └── traces/traces.parquet
-├── TraceRetrieval/v0.2.3/
-│   ├── corpus/traces.parquet
-│   ├── queries/queries.parquet
-│   └── qrels/
-│       ├── B1/
-│       │   ├── train.parquet
-│       │   └── test.parquet
-│       └── B3/
-│           ├── train.parquet
-│           └── test.parquet
-└── FaultyDeployment/v0.7.0/
-    ├── FD-30s/
-    │   ├── labels/
-    │   │   ├── train.parquet
-    │   │   └── test.parquet
-    │   ├── time_series/time_series.parquet
-    │   └── traces/<instance_id>.parquet
-    ├── FD-1m/
-    │   ├── labels/
-    │   │   ├── train.parquet
-    │   │   └── test.parquet
-    │   ├── time_series/time_series.parquet
-    │   └── traces/<instance_id>.parquet
-    ├── FD-5m/
-    │   ├── labels/
-    │   │   ├── train.parquet
-    │   │   └── test.parquet
-    │   ├── time_series/time_series.parquet
-    │   └── traces/<instance_id>.parquet
-    └── FD-10m/
-        ├── labels/
-        │   ├── train.parquet
-        │   └── test.parquet
-        ├── time_series/time_series.parquet
-        └── traces/<instance_id>.parquet
+```bash
+iditarod eval --help
 ```
 
-#### Read one file
-
-Individual files can be read directly from Python:
+Or call `evaluate_predictions` from Python:
 
 ```python
-import pandas as pd
+from iditarod.eval import evaluate_predictions
 
-traces = pd.read_parquet(
-    path="https://iditarod-iclr-27.s3.us-east-1.amazonaws.com/ErrorPattern/v0.4.0/datadog/traces/traces.parquet"
-)
-print(traces.head())
+metrics = evaluate_predictions(task="ep", predictions="predictions.csv")
 ```
 
-#### Download everything
+Expected columns in `predictions.csv`:
 
-The full bucket is about **356 GB**. If you have enough disk space and bandwidth, you can download it (without any AWS credentials):
+| Task | Required Columns | Notes |
+| --- | --- | --- |
+| `ep` | `trace_id`, `prob_isolated`, `prob_propagated`, `prob_no_error` | Class probabilities summing to `1.0` per test trace |
+| `lb` | `trace_id`, `score` | Bottleneck probability in `[0, 1]` per test trace |
+| `tr` | `query_id`, `trace_id`, `score` | Relevance score for every candidate `(query_id, trace_id)` pair in `test.parquet` |
+| `fd` | `instance_id`, `score` | Faulty-deployment score per test deployment (`--threshold` defaults to `0.5` and can be calibrated on a validation split via `iditarod.fd.eval.best_f1_threshold`) |
 
-```bash
-aws s3 sync s3://iditarod-iclr-27/ ./iditarod-iclr-27/ --no-sign-request
-```
+## Load Datasets
 
-### Code and runs
+### Hugging Face `datasets`
 
-```text
-.
-├── iditarod/   # Dataset loaders and evaluators
-├── baselines/  # Reference models, training and prediction
-├── configs/    # YAML recipes
-└── scripts/    # Task batch launchers
-```
-
-- **Recipes:** one YAML per run in `configs/<task>/`. `--print-config` previews the resolved settings without training.
-- **Batches:** each task script runs all its recipes sequentially over seeds **13, 75, 142, 271, 404**. `--dry-run` prints commands without running them.
-- **Outputs:** `results/` holds `config.yaml`, `metrics.csv`, `predictions.csv` and any training history/checkpoints. `--output-dir DIR` selects another directory.
-
-> [!WARNING]
-> EmbeddingGemma is gated on Hugging Face: you must already have access under the Gemma terms and authenticate your environment.
-
-## EP: Error Pattern
-
-Classifies traces as isolated errors, propagated errors or no error. Propagation follows consecutive error parent-child chains. Probability columns follow **isolated, propagated, no_error** order.
-
-### Load dataset
-
-`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels and traces from the selected sources:
+Every task can be loaded directly with Hugging Face `datasets` without installing `iditarod` (see each dataset card above for task-specific configurations, including lazy `streaming=True` on `FD`):
 
 ```python
-from iditarod.intrinsic.error_pattern.data import load_error_task_data
+from datasets import load_dataset
 
-data = load_error_task_data(
-    task="ep", train_source="datadog", test_sources=["datadog", "uber"],
-    load_traces=True,
-)
+labels = load_dataset("Datadog/Iditarod-EP", "datadog-labels", split="train")  # splits: train, test
+traces = load_dataset("Datadog/Iditarod-EP", "datadog-traces", split="traces")
 ```
 
-### Run baselines
+### `iditarod` Python loaders
 
-```bash
-uv run python -m baselines train --config configs/ep/gin.yaml --seed 13
-uv run bash scripts/run_ep.sh --dry-run
-```
-
-## LB: Latency Bottleneck
-
-Predicts whether a non-root critical-path span has exclusive time strictly greater than half the root duration. Probability columns follow **no_bottleneck, has_bottleneck** order. Learned recipes use root-service-disjoint validation.
-
-### Load dataset
-
-`train_source` and each `test_sources` value can be `datadog` or `uber`. The loader reads labels and traces from the selected sources:
-
-```python
-from iditarod.intrinsic.latency_bottleneck.data import load_latency_bottleneck_data
-
-data = load_latency_bottleneck_data(
-    task="lb", train_source="datadog", test_sources=["datadog", "uber"],
-    load_traces=True,
-)
-```
-
-### Run baselines
-
-```bash
-uv run python -m baselines train --config configs/lb/gin.yaml --seed 13
-uv run bash scripts/run_lb.sh --dry-run
-```
-
-## TR: Trace Retrieval
-
-Ranks traces for a natural-language query using relevance from budgeted query relaxation, with **B=1** or **B=3**.
-
-### Load dataset
-
-`B` can be `1` or `3`. The loader reads the trace corpus, queries and the selected budget's qrels:
-
-```python
-from iditarod.tr.data import load_tr_data
-
-data = load_tr_data(B=1)
-print(data["test_qrels"].head())
-```
-
-### Run baselines
-
-Recipes in `configs/tr/` are grouped into `zeroshot`, `probing` and `finetune`. `--B` selects the query budget.
-
-```bash
-uv run python -m baselines train --config configs/tr/finetune/gin.yaml --seed 13 --B 1
-uv run bash scripts/run_tr.sh --B 1 --dry-run
-```
-
-## FD: Faulty Deployment
-
-Predicts faulty deployments from time series and trace bags for baseline pre-deployment, baseline post-deployment and new-version post-deployment, using one selected observation window.
-
-### Load dataset
-
-`subtask` can be `FD-30s`, `FD-1m`, `FD-5m` or `FD-10m`. The loader reads labels and time series, with traces loaded per instance:
+`iditarod` also provides task loaders that project Parquet columns directly from Hugging Face without persisting raw cache files. On `FD`, `load_instance_traces` fetches a single deployment's trace file on demand without scanning the 355 GB archive:
 
 ```python
 from iditarod.fd.data import load_fd_data, load_instance_traces
+from iditarod.intrinsic.error_pattern.data import load_error_task_data
+from iditarod.intrinsic.latency_bottleneck.data import load_latency_bottleneck_data
+from iditarod.tr.data import load_tr_data
 
-data = load_fd_data(subtask="FD-30s")
-instance_id = str(data["train_labels"]["instance_id"].iloc[0])
-spans = load_instance_traces(subtask="FD-30s", instance_id=instance_id)
+ep = load_error_task_data(
+    task="ep", train_source="datadog", test_sources=["datadog", "uber"], load_traces=True
+)
+lb = load_latency_bottleneck_data(
+    task="lb", train_source="datadog", test_sources=["datadog", "uber"], load_traces=True
+)
+tr = load_tr_data(B=1)
+fd = load_fd_data(subtask="FD-30s")
+instance_id = str(fd["train_labels"]["instance_id"].iloc[0])
+traces = load_instance_traces(subtask="FD-30s", instance_id=instance_id)
 ```
 
-### Run baselines
+## Paper Baselines
 
-Recipes in `configs/fd/` are grouped into `time_series_only`, `trace_only`, `trace_time_series` and `ablations`. `--subtask` selects the FD window.
+Reference encoders, training recipes (`configs/`), and multi-seed batch scripts (`scripts/`) used in the paper live under `baselines/`. Setup and commands are documented in [baselines/README.md](baselines/README.md).
 
-```bash
-uv run python -m baselines train --config configs/fd/trace_only/gin.yaml --seed 13 --subtask FD-30s
-uv run bash scripts/run_fd.sh --subtask FD-30s --dry-run
+## Citation
+
+```bibtex
+@article{iditarod2026,
+  title={{Iditarod: What Makes a Good Distributed Trace Representation?}},
+  year={2026}
+}
 ```
-
-> [!WARNING]
-> On macOS, LightGBM requires OpenMP (`brew install libomp`).
-> Conflicting OpenMP runtimes can cause crashes. See the [LightGBM FAQ](https://lightgbm.readthedocs.io/en/latest/FAQ.html).

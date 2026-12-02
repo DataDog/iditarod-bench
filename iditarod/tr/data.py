@@ -22,7 +22,7 @@ def load_tr_data(
     download: bool = True,
     trace_columns: list[str] | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Read local or anonymous public TR Parquet without persisting raw files.
+    """Read local or Hugging Face TR Parquet without persisting raw files.
 
     Only the requested budget's qrels are loaded. ``trace_columns`` projects
     local and remote reads. Use ``download=False`` to require local files.

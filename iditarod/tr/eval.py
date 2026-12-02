@@ -1,12 +1,28 @@
 import warnings
 
 import pandas as pd
-from ranx import Qrels, Run, evaluate as ranx_evaluate
+from ranx import Qrels, Run
+from ranx import evaluate as ranx_evaluate
 
 from iditarod.config import NUM_LABELS
 
 GRADED_METRICS = ["ndcg@5", "ndcg@10", "ndcg@20", "ndcg"]
-BINARY_METRICS = ["precision@5", "precision@10", "precision@20", "recall@5", "recall@10", "recall@20", "mrr@5", "mrr@10", "mrr@20", "mrr", "map@5", "map@10", "map@20", "map"]
+BINARY_METRICS = [
+    "precision@5",
+    "precision@10",
+    "precision@20",
+    "recall@5",
+    "recall@10",
+    "recall@20",
+    "mrr@5",
+    "mrr@10",
+    "mrr@20",
+    "mrr",
+    "map@5",
+    "map@10",
+    "map@20",
+    "map",
+]
 ALL_METRICS = GRADED_METRICS + BINARY_METRICS
 
 REQUIRED_PRED_COLUMNS = {"query_id", "trace_id", "score"}
@@ -32,12 +48,14 @@ def evaluate(
     qrel_qids = set(qrels_df["query_id"].unique())
     n_all = len(pred_qids & qrel_qids)
 
-    rows = [{
-        group_col: "All",
-        "n_queries": n_all,
-        "n_binary_queries": all_metrics.pop("_n_binary_queries", 0),
-        **all_metrics,
-    }]
+    rows = [
+        {
+            group_col: "All",
+            "n_queries": n_all,
+            "n_binary_queries": all_metrics.pop("_n_binary_queries", 0),
+            **all_metrics,
+        }
+    ]
 
     if queries_df is not None:
         for group_val, group_queries in queries_df.groupby(group_col):
@@ -49,12 +67,16 @@ def evaluate(
                 continue
 
             group_metrics = _compute_metrics(group_preds, group_qrels)
-            rows.append({
-                group_col: group_val,
-                "n_queries": len(group_qids & set(group_preds["query_id"].unique())),
-                "n_binary_queries": group_metrics.pop("_n_binary_queries", 0),
-                **group_metrics,
-            })
+            rows.append(
+                {
+                    group_col: group_val,
+                    "n_queries": len(
+                        group_qids & set(group_preds["query_id"].unique())
+                    ),
+                    "n_binary_queries": group_metrics.pop("_n_binary_queries", 0),
+                    **group_metrics,
+                }
+            )
 
     col_order = [group_col, "n_queries", "n_binary_queries"] + ALL_METRICS
     df = pd.DataFrame(rows)
@@ -71,7 +93,9 @@ def print_results(
     metric_cols = [c for c in results_df.columns if c not in skip_cols]
     title = f"Results: {baseline_name}" if baseline_name else "Results"
 
-    header = f"  {'':<15s} {'n':>5s} {'n_bin':>5s}" + "".join(f" {m:>12s}" for m in metric_cols)
+    header = f"  {'':<15s} {'n':>5s} {'n_bin':>5s}" + "".join(
+        f" {m:>12s}" for m in metric_cols
+    )
     width = max(len(header), len(title) + 4)
     sep = "=" * width
     thin_sep = "  " + "-" * (width - 2)
@@ -84,7 +108,11 @@ def print_results(
     print(thin_sep)
 
     for i, row in results_df.iterrows():
-        nb = int(row["n_binary_queries"]) if "n_binary_queries" in row.index else int(row["n_queries"])
+        nb = (
+            int(row["n_binary_queries"])
+            if "n_binary_queries" in row.index
+            else int(row["n_queries"])
+        )
         line = f"  {str(row[group_col]):<15s} {int(row['n_queries']):>5d} {nb:>5d}"
         line += "".join(f" {row[m]:>12.4f}" for m in metric_cols)
         print(line)
@@ -118,7 +146,9 @@ def _validate_predictions(predictions_df: pd.DataFrame, qrels_df: pd.DataFrame) 
         )
 
 
-def _compute_metrics(predictions_df: pd.DataFrame, qrels_df: pd.DataFrame) -> dict[str, float]:
+def _compute_metrics(
+    predictions_df: pd.DataFrame, qrels_df: pd.DataFrame
+) -> dict[str, float]:
     """Compute graded + binary IR metrics for a single subset."""
     run_dict: dict[str, dict[str, float]] = {}
     for _, row in predictions_df.iterrows():
@@ -145,20 +175,28 @@ def _compute_metrics(predictions_df: pd.DataFrame, qrels_df: pd.DataFrame) -> di
         if row["query_id"] not in qids_with_exact:
             continue
         tid = str(row["trace_id"])
-        binary_dict.setdefault(qid, {})[tid] = 1 if int(row["relevance"]) == NUM_LABELS - 1 else 0
-    graded_results = ranx_evaluate(graded_qrels, run, GRADED_METRICS)
-    if not isinstance(graded_results, dict):
-        graded_results = {GRADED_METRICS[0]: graded_results}
+        binary_dict.setdefault(qid, {})[tid] = (
+            1 if int(row["relevance"]) == NUM_LABELS - 1 else 0
+        )
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore", message=".*unsafe cast from uint64 to int64.*"
+        )
+        graded_results = ranx_evaluate(graded_qrels, run, GRADED_METRICS)
+        if not isinstance(graded_results, dict):
+            graded_results = {GRADED_METRICS[0]: graded_results}
 
-    if binary_dict:
-        binary_qrels = Qrels(binary_dict)
-        binary_run_dict = {qid: scores for qid, scores in run_dict.items() if qid in binary_dict}
-        binary_run = Run(binary_run_dict)
-        binary_results = ranx_evaluate(binary_qrels, binary_run, BINARY_METRICS)
-        if not isinstance(binary_results, dict):
-            binary_results = {BINARY_METRICS[0]: binary_results}
-    else:
-        binary_results = {m: float("nan") for m in BINARY_METRICS}
+        if binary_dict:
+            binary_qrels = Qrels(binary_dict)
+            binary_run_dict = {
+                qid: scores for qid, scores in run_dict.items() if qid in binary_dict
+            }
+            binary_run = Run(binary_run_dict)
+            binary_results = ranx_evaluate(binary_qrels, binary_run, BINARY_METRICS)
+            if not isinstance(binary_results, dict):
+                binary_results = {BINARY_METRICS[0]: binary_results}
+        else:
+            binary_results = {m: float("nan") for m in BINARY_METRICS}
 
     return {
         **graded_results,

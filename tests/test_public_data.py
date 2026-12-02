@@ -5,10 +5,9 @@ import pytest
 from iditarod import io
 from iditarod.config import (
     ERROR_TASK_LABELS,
-    FD_VARIATE_NAMES,
     FD_SUBTASKS,
-    PUBLIC_DATA_BUCKET,
-    PUBLIC_DATA_REGION,
+    FD_VARIATE_NAMES,
+    HF_DATASET_REPOS,
     LATENCY_BOTTLENECK_LABELS,
     ROOT_PARENT,
 )
@@ -16,11 +15,15 @@ from iditarod.fd.data import load_fd_data, load_instance_traces
 from iditarod.fd.eval import evaluate as evaluate_fd
 from iditarod.intrinsic.error_pattern.data import (
     load_error_task_data,
+)
+from iditarod.intrinsic.error_pattern.data import (
     probability_columns as ep_probability_columns,
 )
 from iditarod.intrinsic.error_pattern.eval import evaluate_by_source as evaluate_ep
 from iditarod.intrinsic.latency_bottleneck.data import (
     load_latency_bottleneck_data,
+)
+from iditarod.intrinsic.latency_bottleneck.data import (
     probability_columns as lb_probability_columns,
 )
 from iditarod.intrinsic.latency_bottleneck.eval import evaluate_by_source as evaluate_lb
@@ -32,7 +35,7 @@ def no_network(monkeypatch):
     def fail(*args, **kwargs):
         pytest.fail("Public dataset tests must not contact any service")
 
-    monkeypatch.setattr(io.fs, "S3FileSystem", fail)
+    monkeypatch.setattr(io, "_read_remote_parquet", fail)
 
 
 def write_parquet(root, task, parts, frame, *, version=None):
@@ -96,12 +99,17 @@ def test_load_tr_data_reads_only_requested_budget_and_projects_columns(
     assert set(loaded["test_qrels"]["trace_id"]) <= set(loaded["traces"]["trace_id"])
 
 
-def test_fd_registry_has_exactly_four_ordered_windows_and_rejects_unknown_before_transport(tmp_path):
+def test_fd_registry_has_exactly_four_ordered_windows_and_rejects_unknown_before_transport(
+    tmp_path,
+):
     from baselines.config import Config
-    from baselines.fd.data.splits import active_cells, CELLS
+    from baselines.fd.data.splits import CELLS, active_cells
 
     assert list(FD_SUBTASKS.items()) == [
-        ("FD-30s", 30), ("FD-1m", 60), ("FD-5m", 300), ("FD-10m", 600),
+        ("FD-30s", 30),
+        ("FD-1m", 60),
+        ("FD-5m", 300),
+        ("FD-10m", 600),
     ]
     assert CELLS == ("baseline_pre", "baseline_post", "new_post")
     for subtask in FD_SUBTASKS:
@@ -146,11 +154,18 @@ def instance_spans():
 
 @pytest.mark.parametrize("download", [False, True])
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
-def test_load_fd_labels_time_series_never_prefetches_traces(tmp_path, subtask, download):
+def test_load_fd_labels_time_series_never_prefetches_traces(
+    tmp_path, subtask, download
+):
     labels = fd_labels()
     target = [list(range(channel, channel + 3)) for channel in range(5)]
     time_series = pd.DataFrame(
-        {"instance_id": ["i1"], "version": ["old"], "t0_index": [1], "target": [target]}
+        {
+            "instance_id": ["i1"],
+            "version": ["old"],
+            "t0_index": [1],
+            "target": [target],
+        }
     )
     write_parquet(tmp_path, "fd", (subtask, "labels", "train.parquet"), labels)
     write_parquet(
@@ -179,36 +194,31 @@ def test_load_fd_labels_time_series_never_prefetches_traces(tmp_path, subtask, d
 
 @pytest.fixture
 def remote_parquet(tmp_path, monkeypatch):
-    """Real pandas/Arrow decoding with only the S3 transport replaced by fixtures."""
+    """Real pandas/Arrow decoding with only the HF transport replaced by fixtures."""
     remote_root = tmp_path / "remote"
     remote_root.mkdir()
-    filesystem = io.fs.SubTreeFileSystem(str(remote_root), io.fs.LocalFileSystem())
-    requests, filesystem_options = [], []
+    requests = []
     original_read = pd.read_parquet
+    roots_by_prefix = {io.hf_dataset_uri(task) + "/": task for task in HF_DATASET_REPOS}
 
-    def anonymous_s3(**kwargs):
-        assert kwargs == {"anonymous": True, "region": PUBLIC_DATA_REGION}
-        filesystem_options.append(kwargs)
-        return filesystem
+    def read_remote(uri, *, columns=None):
+        requests.append((uri, columns))
+        for prefix, task in roots_by_prefix.items():
+            if uri.startswith(prefix):
+                rel = uri[len(prefix) :].split("/")
+                local_file = io.dataset_path(task, *rel, data_root=remote_root)
+                return original_read(local_file, engine="pyarrow", columns=columns)
+        raise AssertionError(f"Unexpected remote URI: {uri}")
 
-    def read(path, *, engine, filesystem, columns):
-        requests.append((path, columns))
-        assert engine == "pyarrow"
-        return original_read(
-            path, engine=engine, filesystem=filesystem, columns=columns
-        )
-
-    monkeypatch.setattr(io.fs, "S3FileSystem", anonymous_s3)
-    monkeypatch.setattr(pd, "read_parquet", read)
-    return remote_root / PUBLIC_DATA_BUCKET, requests, filesystem_options
+    monkeypatch.setattr(io, "_read_remote_parquet", read_remote)
+    return remote_root, requests
 
 
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
-@pytest.mark.parametrize("version", [None, "fixture"])
 def test_fd_lazy_remote_instance_projects_columns_without_raw_cache(
-    tmp_path, remote_parquet, version, subtask
+    tmp_path, remote_parquet, subtask
 ):
-    remote_root, requests, filesystem_options = remote_parquet
+    remote_root, requests = remote_parquet
     root = tmp_path / "local"
     spans = instance_spans()
     # A second available instance must not be read, even on repeated fit passes.
@@ -218,28 +228,24 @@ def test_fd_lazy_remote_instance_projects_columns_without_raw_cache(
             "fd",
             (subtask, "traces", f"{iid}.parquet"),
             spans,
-            version=version,
         )
     columns = ["version", "trace_id"]
     for _ in range(2):
-        loaded = load_instance_traces(
-            subtask, "i1", version, data_root=root, columns=columns
-        )
+        loaded = load_instance_traces(subtask, "i1", data_root=root, columns=columns)
         pd.testing.assert_frame_equal(loaded, spans[columns])
-    prefix = f"{PUBLIC_DATA_BUCKET}/FaultyDeployment/v{version or '0.7.0'}"
-    assert requests == [(prefix + f"/{subtask}/traces/i1.parquet", columns)] * 2
-    assert len(filesystem_options) == 2
+    expected_uri = io.hf_dataset_uri("fd", subtask, "traces", "i1.parquet")
+    assert requests == [(expected_uri, columns)] * 2
     assert not root.exists()  # No raw Parquet, lock, temporary file or directory.
     with pytest.raises(FileNotFoundError, match="i1.parquet"):
-        load_instance_traces(subtask, "i1", version, data_root=root, download=False)
-    assert len(filesystem_options) == 2
+        load_instance_traces(subtask, "i1", data_root=root, download=False)
+    assert len(requests) == 2
 
 
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
 def test_fd_remote_labels_time_series_read_only_selected_subtask_without_raw_cache(
     tmp_path, remote_parquet, subtask
 ):
-    remote_root, requests, filesystem_options = remote_parquet
+    remote_root, requests = remote_parquet
     root = tmp_path / "local"
     labels = fd_labels()
     time_series = pd.DataFrame({"instance_id": ["i1"], "version": ["old"]})
@@ -251,16 +257,14 @@ def test_fd_remote_labels_time_series_read_only_selected_subtask_without_raw_cac
     for directory, name, frame in files:
         write_parquet(remote_root, "fd", (subtask, directory, name), frame)
     loaded = load_fd_data(subtask, data_root=root)
-    for key, (_, _, expected) in zip(("train_labels", "test_labels", "time_series"), files):
+    for key, (_, _, expected) in zip(
+        ("train_labels", "test_labels", "time_series"), files
+    ):
         pd.testing.assert_frame_equal(loaded[key], expected)
     assert requests == [
-        (
-            f"{PUBLIC_DATA_BUCKET}/FaultyDeployment/v0.7.0/{subtask}/{directory}/{name}",
-            None,
-        )
+        (io.hf_dataset_uri("fd", subtask, directory, name), None)
         for directory, name, _ in files
     ]
-    assert len(filesystem_options) == 3
     assert not root.exists()
 
 
@@ -284,7 +288,9 @@ def test_fd_local_instance_preferred_with_projection(tmp_path, download, subtask
     "missing", ["train.parquet", "test.parquet", "time_series.parquet"]
 )
 @pytest.mark.parametrize("subtask", ["FD-30s", "FD-1m", "FD-5m", "FD-10m"])
-def test_fd_offline_labels_time_series_fail_without_remote_setup(tmp_path, missing, subtask):
+def test_fd_offline_labels_time_series_fail_without_remote_setup(
+    tmp_path, missing, subtask
+):
     for directory, name in (
         ("labels", "train.parquet"),
         ("labels", "test.parquet"),
@@ -308,15 +314,12 @@ def test_fd_offline_instance_and_invalid_paths_fail_without_remote_setup(tmp_pat
 
 
 def test_fd_remote_failure_does_not_create_raw_files(tmp_path, remote_parquet):
-    _, requests, _ = remote_parquet
+    _, requests = remote_parquet
     root = tmp_path / "local"
     with pytest.raises(FileNotFoundError):
         load_instance_traces("FD-30s", "missing", data_root=root)
     assert requests == [
-        (
-            f"{PUBLIC_DATA_BUCKET}/FaultyDeployment/v0.7.0/FD-30s/traces/missing.parquet",
-            None,
-        )
+        (io.hf_dataset_uri("fd", "FD-30s", "traces", "missing.parquet"), None)
     ]
     assert not root.exists()
 
@@ -504,53 +507,42 @@ def test_tr_evaluation_keeps_exponential_gain_and_exact_match_population():
 
 
 @pytest.mark.parametrize("budget", [1, 3])
-@pytest.mark.parametrize("version", [None, "fixture"])
-def test_tr_remote_objects_budget_version_projection_and_no_raw_cache(
-    tmp_path, remote_parquet, budget, version
+def test_tr_remote_objects_budget_projection_and_no_raw_cache(
+    tmp_path, remote_parquet, budget
 ):
-    remote_root, requests, filesystem_options = remote_parquet
+    remote_root, requests = remote_parquet
     root = tmp_path / "local"
-    expected = tr_fixture(remote_root, budget, version=version)
+    expected = tr_fixture(remote_root, budget)
     columns = ["parent_id", "trace_id"]
     expected["traces"] = expected["traces"][columns]
     for _ in range(2):
-        loaded = load_tr_data(
-            B=budget, version=version, data_root=root, trace_columns=columns
-        )
+        loaded = load_tr_data(B=budget, data_root=root, trace_columns=columns)
         assert loaded.keys() == expected.keys()
         for key, frame in expected.items():
             pd.testing.assert_frame_equal(loaded[key], frame)
-    prefix = f"{PUBLIC_DATA_BUCKET}/TraceRetrieval/v{version or '0.2.3'}"
     assert (
         requests
         == [
-            (prefix + "/corpus/traces.parquet", columns),
-            (prefix + "/queries/queries.parquet", None),
-            (prefix + f"/qrels/B{budget}/train.parquet", None),
-            (prefix + f"/qrels/B{budget}/test.parquet", None),
+            (io.hf_dataset_uri("tr", "corpus", "traces.parquet"), columns),
+            (io.hf_dataset_uri("tr", "queries", "queries.parquet"), None),
+            (io.hf_dataset_uri("tr", "qrels", f"B{budget}", "train.parquet"), None),
+            (io.hf_dataset_uri("tr", "qrels", f"B{budget}", "test.parquet"), None),
         ]
         * 2
     )
-    assert len(filesystem_options) == 8
     assert not root.exists()
     with pytest.raises(FileNotFoundError, match="traces.parquet"):
-        load_tr_data(B=budget, version=version, data_root=root, download=False)
-    assert len(filesystem_options) == 8
+        load_tr_data(B=budget, data_root=root, download=False)
+    assert len(requests) == 8
 
 
 @pytest.mark.parametrize(
-    "task,loader,classes,prefix",
+    "task,loader,classes",
     [
-        ("ep", load_error_task_data, ERROR_TASK_LABELS["ep"], "ErrorPattern/v0.4.0"),
-        (
-            "lb",
-            load_latency_bottleneck_data,
-            LATENCY_BOTTLENECK_LABELS,
-            "LatencyBottleneck/v0.2.2",
-        ),
+        ("ep", load_error_task_data, ERROR_TASK_LABELS["ep"]),
+        ("lb", load_latency_bottleneck_data, LATENCY_BOTTLENECK_LABELS),
     ],
 )
-@pytest.mark.parametrize("version", [None, "fixture"])
 @pytest.mark.parametrize(
     "train_source,test_sources",
     [
@@ -566,15 +558,13 @@ def test_intrinsic_remote_objects_sources_classes_projection_and_no_raw_cache(
     task,
     loader,
     classes,
-    prefix,
-    version,
     train_source,
     test_sources,
     load_traces,
 ):
-    remote_root, requests, filesystem_options = remote_parquet
+    remote_root, requests = remote_parquet
     root = tmp_path / "local"
-    frames = intrinsic_fixture(remote_root, task, classes, version=version)
+    frames = intrinsic_fixture(remote_root, task, classes)
     resolved_test_sources = test_sources or [train_source]
     sources = list(dict.fromkeys([train_source, *resolved_test_sources]))
     columns = ["duration", "trace_id"] if load_traces else None
@@ -605,7 +595,6 @@ def test_intrinsic_remote_objects_sources_classes_projection_and_no_raw_cache(
     for _ in range(2):
         loaded = loader(
             task=task,
-            version=version,
             data_root=root,
             train_source=train_source,
             test_sources=test_sources,
@@ -619,31 +608,27 @@ def test_intrinsic_remote_objects_sources_classes_projection_and_no_raw_cache(
         assert loaded["test_labels"]["label"].tolist() == list(classes) * len(
             resolved_test_sources
         )
-    if version is not None:
-        prefix = prefix.split("/")[0] + f"/v{version}"
     assert (
         requests
         == [
             (
-                f"{PUBLIC_DATA_BUCKET}/{prefix}/" + "/".join(parts),
+                io.hf_dataset_uri(task, *parts),
                 columns if parts[1] == "traces" else None,
             )
             for parts in paths
         ]
         * 2
     )
-    assert len(filesystem_options) == len(paths) * 2
     assert not root.exists()
     with pytest.raises(FileNotFoundError, match="train.parquet"):
         loader(
             task=task,
-            version=version,
             data_root=root,
             download=False,
             train_source=train_source,
             test_sources=test_sources,
         )
-    assert len(filesystem_options) == len(paths) * 2
+    assert len(requests) == len(paths) * 2
 
 
 @pytest.mark.parametrize(

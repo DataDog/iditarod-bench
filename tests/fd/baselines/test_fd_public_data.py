@@ -4,18 +4,17 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from baselines.fd.data import trace_datamodule as module
 from baselines.fd.data.datamodule import FDDataModule
 from baselines.fd.data.splits import (
     BASELINE_POST,
     BASELINE_PRE,
-    NEW_POST,
     CELLS,
+    NEW_POST,
     active_cells,
 )
 from baselines.fd.data.trace_cells import build_trace_cells, iter_instance_spans
-from baselines.fd.data import trace_datamodule as module
 from iditarod import io
-from iditarod.config import PUBLIC_DATA_BUCKET, PUBLIC_DATA_REGION
 
 
 @pytest.fixture
@@ -26,7 +25,7 @@ def local_instances(tmp_path, monkeypatch):
     def no_network(*args, **kwargs):
         pytest.fail("FD fixture tests must not contact any service")
 
-    monkeypatch.setattr(io.fs, "S3FileSystem", no_network)
+    monkeypatch.setattr(io, "_read_remote_parquet", no_network)
     labels = pd.DataFrame(
         {
             "instance_id": ["i1", "i2"],
@@ -127,28 +126,22 @@ class RecordingDataset:
 def test_fd_fit_and_build_workers_receive_explicit_root_and_download_policy(
     local_instances, tmp_path, monkeypatch, remote
 ):
-    root, labels = local_instances
+    fixture_root, labels = local_instances
+    root = fixture_root
     requests = []
+    hf_root = io.hf_dataset_uri("fd")
     if remote:
-        remote_root = tmp_path / "remote"
-        remote_root.mkdir()
-        (remote_root / PUBLIC_DATA_BUCKET).symlink_to(root, target_is_directory=True)
-        filesystem = io.fs.SubTreeFileSystem(str(remote_root), io.fs.LocalFileSystem())
         root = tmp_path / "reader"
         original_read = pd.read_parquet
 
-        def anonymous_s3(**kwargs):
-            assert kwargs == {"anonymous": True, "region": PUBLIC_DATA_REGION}
-            return filesystem
+        def read_remote(uri, *, columns=None):
+            assert uri.startswith(hf_root + "/")
+            requests.append((uri, columns))
+            rel = uri[len(hf_root) + 1 :].split("/")
+            local_file = io.dataset_path("fd", *rel, data_root=fixture_root)
+            return original_read(local_file, engine="pyarrow", columns=columns)
 
-        def read(path, **kwargs):
-            if "filesystem" in kwargs:
-                assert kwargs["filesystem"] is filesystem
-                requests.append((path, kwargs["columns"]))
-            return original_read(path, **kwargs)
-
-        monkeypatch.setattr(io.fs, "S3FileSystem", anonymous_s3)
-        monkeypatch.setattr(pd, "read_parquet", read)
+        monkeypatch.setattr(io, "_read_remote_parquet", read_remote)
     cfg = SimpleNamespace(encoder_type="fixture")
     dm = module.FDTraceDataModule("FD-30s", cfg, data_root=root, download=remote)
     cells = dm._build_cells("train", labels, CELLS)
@@ -197,7 +190,7 @@ def test_fd_fit_and_build_workers_receive_explicit_root_and_download_policy(
     ]
     assert dispatched == ["_fit_partial_worker", "_build_shard_worker"]
     if remote:
-        prefix = f"{PUBLIC_DATA_BUCKET}/FaultyDeployment/v0.7.0/FD-30s/traces"
+        prefix = f"{hf_root}/FD-30s/traces"
         assert requests == [
             (f"{prefix}/{iid}.parquet", columns)
             for columns in (None, ["trace_id", "service"], None)
@@ -214,7 +207,7 @@ def test_fd_workers_keep_missing_local_inputs_strictly_offline(
     def no_remote(*args, **kwargs):
         pytest.fail("Offline workers must not initialize remote transport")
 
-    monkeypatch.setattr(io.fs, "S3FileSystem", no_remote)
+    monkeypatch.setattr(io, "_read_remote_parquet", no_remote)
     monkeypatch.setattr(module, "build_trace_dataset", lambda cfg: RecordingDataset())
     root = tmp_path / "missing"
     items = [("i1", {BASELINE_PRE: ["i1/pre"]})]

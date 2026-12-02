@@ -1,10 +1,19 @@
 from pathlib import Path
 
-PUBLIC_DATA_BUCKET = "iditarod-iclr-27"
-PUBLIC_DATA_REGION = "us-east-1"
-PUBLIC_DATA_URL = f"https://{PUBLIC_DATA_BUCKET}.s3.{PUBLIC_DATA_REGION}.amazonaws.com/"
+HF_COLLECTION_URL = (
+    "https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0"
+)
+HF_LEADERBOARD_URL = "https://huggingface.co/spaces/Datadog/Iditarod"
 DEFAULT_DATA_ROOT = Path("data")
 
+HF_DATASET_REPOS = {
+    "tr": "Datadog/Iditarod-TR",
+    "fd": "Datadog/Iditarod-FD",
+    "ep": "Datadog/Iditarod-EP",
+    "lb": "Datadog/Iditarod-LB",
+}
+
+# Local directory layout versions used by manual data_root trees and baseline caches.
 TR_VERSION = "0.2.3"
 FD_VERSION = "0.7.0"
 EP_VERSION = "0.4.0"
