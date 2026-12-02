@@ -17,9 +17,9 @@ A multi-task benchmark for representation learning and machine learning on distr
   <img alt="Overview of the four Iditarod tasks" src="assets/iditarod-all-tasks.png" width="820">
 </p>
 
-## Benchmark Tasks and Datasets
+## Tasks and Datasets
 
-All four released datasets are hosted on Hugging Face in the [Iditarod Collection](https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0). Each dataset card documents its Parquet layout, column schemas, and task-specific quickstart:
+All four datasets are hosted on Hugging Face in the [Iditarod Collection](https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0). Each dataset card documents its Parquet layout, column schemas, and task-specific examples:
 
 | Task | Hugging Face Dataset | Splits and Axes | Size |
 | --- | --- | --- | --- |
@@ -30,33 +30,56 @@ All four released datasets are hosted on Hugging Face in the [Iditarod Collectio
 
 ## Installation
 
-### Lightweight evaluation SDK and CLI
-
-To load datasets and evaluate model predictions in your own Python 3.12 environment without installing PyTorch or baseline training packages:
+Install the lightweight `iditarod` evaluation SDK and CLI in any Python 3.12 environment (no PyTorch or baseline training stack required):
 
 ```bash
 pip install "git+https://github.com/DataDog/iditarod-bench.git"
 ```
 
-### Full baseline environment
+## Evaluate Predictions
 
-To reproduce the paper baselines, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and sync the locked workspace:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+Run the official evaluator on a `predictions.csv` (or `.parquet`) file. Only the test ground-truth labels are fetched from Hugging Face:
 
 ```bash
-uv sync --locked
+iditarod eval --task ep --predictions predictions.csv
+iditarod eval --task lb --predictions predictions.csv --sources datadog uber
+iditarod eval --task tr --B 1 --predictions predictions.csv
+iditarod eval --task fd --subtask FD-30s --predictions predictions.csv --threshold 0.5
 ```
 
-`uv run` uses `.venv` without manual activation. Optional FlashAttention is available with `uv sync --locked --group gpu` in a compatible Linux/CUDA build environment.
+Pass `--output metrics.csv` to save the evaluation table, or call `evaluate_predictions` from Python:
 
-## Quickstart
+```python
+from iditarod.eval import evaluate_predictions
 
-### Load data
+metrics = evaluate_predictions(task="ep", predictions="predictions.csv")
+```
 
-Every dataset can be loaded directly with Hugging Face `datasets` (see each dataset card above) or through the pinned `iditarod` loaders, which project Parquet columns directly from Hugging Face without persisting raw cache files. On `FD`, `load_instance_traces` fetches a single deployment's trace file on demand without downloading the 355 GB archive:
+Expected columns in `predictions.csv`:
+
+| Task | Required Columns | Notes |
+| --- | --- | --- |
+| `ep` | `trace_id`, `prob_isolated`, `prob_propagated`, `prob_no_error` | Class probabilities summing to `1.0` per test trace |
+| `lb` | `trace_id`, `score` | Bottleneck probability in `[0, 1]` per test trace (`prob_no_bottleneck`, `prob_has_bottleneck` also accepted) |
+| `tr` | `query_id`, `trace_id`, `score` | Relevance score for every candidate `(query_id, trace_id)` pair in `test.parquet` |
+| `fd` | `instance_id`, `score` | Faulty-deployment score per test deployment (`--threshold` defaults to `0.5` and can be calibrated on a validation split via `iditarod.fd.eval.best_f1_threshold`) |
+
+## Load Datasets
+
+### Hugging Face `datasets`
+
+Every task can be loaded directly with Hugging Face `datasets` without installing `iditarod` (see each dataset card above for task-specific configurations, including lazy `streaming=True` on `FD`):
+
+```python
+from datasets import load_dataset
+
+labels = load_dataset("Datadog/Iditarod-EP", "datadog-labels", split="train")  # splits: train, test
+traces = load_dataset("Datadog/Iditarod-EP", "datadog-traces", split="traces")
+```
+
+### `iditarod` Python loaders
+
+`iditarod` also provides task loaders that project Parquet columns directly from Hugging Face without persisting raw cache files. On `FD`, `load_instance_traces` fetches a single deployment's trace file on demand without scanning the 355 GB archive:
 
 ```python
 from iditarod.fd.data import load_fd_data, load_instance_traces
@@ -72,68 +95,19 @@ lb = load_latency_bottleneck_data(
 )
 tr = load_tr_data(B=1)
 fd = load_fd_data(subtask="FD-30s")
-spans = load_instance_traces(
-    subtask="FD-30s", instance_id=str(fd["train_labels"]["instance_id"].iloc[0])
-)
+instance_id = str(fd["train_labels"]["instance_id"].iloc[0])
+traces = load_instance_traces(subtask="FD-30s", instance_id=instance_id)
 ```
 
-### Evaluate predictions
+## Paper Baselines
 
-Run the official evaluator from the command line on a `predictions.csv` (or `.parquet`) file. Only the test ground-truth labels are fetched from Hugging Face:
+Reference encoders, training recipes (`configs/`), and multi-seed batch scripts (`scripts/`) used in the paper live under `baselines/`. Setup and commands are documented in [baselines/README.md](baselines/README.md).
 
-```bash
-iditarod eval --task ep --predictions predictions.csv
-iditarod eval --task lb --predictions predictions.csv --sources datadog uber
-iditarod eval --task tr --B 1 --predictions predictions.csv
-iditarod eval --task fd --subtask FD-30s --predictions predictions.csv --threshold 0.5
+## Citation
+
+```bibtex
+@article{iditarod2026,
+  title={{Iditarod: What Makes a Good Distributed Trace Representation?}},
+  year={2026}
+}
 ```
-
-Pass `--output metrics.csv` to write the evaluation table to disk, or call `evaluate_predictions` from Python:
-
-```python
-from iditarod.eval import evaluate_predictions
-
-metrics = evaluate_predictions(task="ep", predictions="predictions.csv")
-```
-
-Expected columns in `predictions.csv`:
-
-| Task | Required Columns | Notes |
-| --- | --- | --- |
-| `ep` | `trace_id`, `prob_isolated`, `prob_propagated`, `prob_no_error` | Class probabilities summing to `1.0` per test trace |
-| `lb` | `trace_id`, `prob_no_bottleneck`, `prob_has_bottleneck` | Class probabilities summing to `1.0` per test trace |
-| `tr` | `query_id`, `trace_id`, `score` | Real-valued relevance score per candidate `(query_id, trace_id)` pair |
-| `fd` | `instance_id`, `score` | Faulty-deployment score per test deployment (`--threshold` defaults to `0.5` and can be calibrated on a validation split via `iditarod.fd.eval.best_f1_threshold`) |
-
-## Reproducing Paper Baselines
-
-```text
-.
-├── iditarod/   # Dataset loaders, evaluators and CLI
-├── baselines/  # Reference models, training and prediction
-├── configs/    # YAML recipes
-└── scripts/    # Task batch launchers
-```
-
-- **Recipes:** one YAML per run in `configs/<task>/` (`zeroshot`, `probing`, and `finetune` under `configs/tr/`, and `time_series_only`, `trace_only`, `trace_time_series`, and `ablations` under `configs/fd/`). `--print-config` previews the resolved settings without training.
-- **Batches:** each task script runs all its recipes sequentially over seeds **13, 75, 142, 271, 404**. `--dry-run` prints commands without running them.
-- **Outputs:** `results/` holds `config.yaml`, `metrics.csv`, `predictions.csv` and any training history/checkpoints. `--output-dir DIR` selects another directory.
-
-```bash
-uv run python -m baselines train --config configs/ep/gin.yaml --seed 13
-uv run python -m baselines train --config configs/lb/gin.yaml --seed 13
-uv run python -m baselines train --config configs/tr/finetune/gin.yaml --seed 13 --B 1
-uv run python -m baselines train --config configs/fd/trace_only/gin.yaml --seed 13 --subtask FD-30s
-
-uv run bash scripts/run_ep.sh --dry-run
-uv run bash scripts/run_lb.sh --dry-run
-uv run bash scripts/run_tr.sh --B 1 --dry-run
-uv run bash scripts/run_fd.sh --subtask FD-30s --dry-run
-```
-
-> [!WARNING]
-> EmbeddingGemma is gated on Hugging Face: you must already have access under the Gemma terms and authenticate your environment.
-
-> [!WARNING]
-> On macOS, LightGBM requires OpenMP (`brew install libomp`).
-> Conflicting OpenMP runtimes can cause crashes. See the [LightGBM FAQ](https://lightgbm.readthedocs.io/en/latest/FAQ.html).

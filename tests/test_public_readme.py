@@ -24,10 +24,11 @@ from iditarod.config import (
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
-DATASETS = README.split("## Benchmark Tasks and Datasets", 1)[1].split("\n## ", 1)[0]
+BASELINES_README = (ROOT / "baselines" / "README.md").read_text()
 INSTALLATION = README.split("## Installation", 1)[1].split("\n## ", 1)[0]
-QUICKSTART = README.split("## Quickstart", 1)[1].split("\n## ", 1)[0]
-BASELINES = README.split("## Reproducing Paper Baselines", 1)[1]
+EVALUATE = README.split("## Evaluate Predictions", 1)[1].split("\n## ", 1)[0]
+LOAD = README.split("## Load Datasets", 1)[1].split("\n## ", 1)[0]
+CITATION = README.split("## Citation", 1)[1]
 
 
 def code_blocks(text):
@@ -69,7 +70,7 @@ def readme_data(tmp_path, monkeypatch):
             ("FD-30s", "labels", f"{split}.parquet"),
             pd.DataFrame({"instance_id": ["i1"], "label": [1]}),
         )
-        for task, label in (("ep", "isolated"), ("lb", "has_bottleneck")):
+        for task in ("ep", "lb"):
             for source in ("datadog", "uber"):
                 write(
                     task,
@@ -137,26 +138,57 @@ def readme_data(tmp_path, monkeypatch):
     return working, spans, intrinsic_spans, requests
 
 
-def test_readme_quickstart_load_and_evaluate_examples_execute(readme_data):
+def test_readme_section_order_puts_evaluation_ahead_of_loading():
+    headings = re.findall(r"^## (.+)$", README, re.MULTILINE)
+    assert headings == [
+        "Tasks and Datasets",
+        "Installation",
+        "Evaluate Predictions",
+        "Load Datasets",
+        "Paper Baselines",
+        "Citation",
+    ]
+    assert "@article{iditarod2026," in CITATION
+
+
+def test_readme_load_and_evaluate_examples_execute(readme_data, monkeypatch):
+    import datasets
+
     working, spans, _, requests = readme_data
-    load_section = QUICKSTART.split("### Load data", 1)[1].split(
-        "### Evaluate predictions", 1
+    hf_calls = []
+    monkeypatch.setattr(
+        datasets,
+        "load_dataset",
+        lambda repo, cfg, split: hf_calls.append((repo, cfg, split)) or [repo],
+    )
+
+    hf_section = LOAD.split("### Hugging Face `datasets`", 1)[1].split(
+        "### `iditarod` Python loaders", 1
     )[0]
-    assert len(code_blocks(load_section)) == 1
-    language, load_code = code_blocks(load_section)[0]
+    assert len(code_blocks(hf_section)) == 1
+    hf_ns = {}
+    exec(compile(code_blocks(hf_section)[0][1], "README-hf", "exec"), hf_ns)
+    assert hf_calls == [
+        ("Datadog/Iditarod-EP", "datadog-labels", "train"),
+        ("Datadog/Iditarod-EP", "datadog-traces", "traces"),
+    ]
+
+    sdk_section = LOAD.split("### `iditarod` Python loaders", 1)[1]
+    assert len(code_blocks(sdk_section)) == 1
+    language, load_code = code_blocks(sdk_section)[0]
     assert language == "python"
+    assert "traces = load_instance_traces(" in load_code
     namespace = {}
     exec(compile(load_code, "README-load", "exec"), namespace)
     assert set(namespace["ep"]) == {"train_labels", "test_labels", "traces"}
     assert set(namespace["lb"]) == {"train_labels", "test_labels", "traces"}
     assert set(namespace["tr"]) == {"queries", "traces", "train_qrels", "test_qrels"}
     assert set(namespace["fd"]) == {"train_labels", "test_labels", "time_series"}
-    pd.testing.assert_frame_equal(namespace["spans"], spans)
+    pd.testing.assert_frame_equal(namespace["traces"], spans)
     assert not list(working.iterdir())
     assert all(uri.startswith("hf://datasets/Datadog/Iditarod-") for uri, _ in requests)
 
-    eval_section = QUICKSTART.split("### Evaluate predictions", 1)[1]
-    py_blocks = [c for lang, c in code_blocks(eval_section) if lang == "python"]
+    py_blocks = [c for lang, c in code_blocks(EVALUATE) if lang == "python"]
     assert len(py_blocks) == 1
     ep_test = namespace["ep"]["test_labels"]
     preds = pd.DataFrame(
@@ -173,7 +205,7 @@ def test_readme_quickstart_load_and_evaluate_examples_execute(readme_data):
     assert eval_ns["metrics"]["source"].tolist() == ["datadog", "uber", "all"]
     assert eval_ns["metrics"]["auprc_macro"].tolist() == [1.0, 1.0, 1.0]
 
-    bash_blocks = [c for lang, c in code_blocks(eval_section) if lang == "bash"]
+    bash_blocks = [c for lang, c in code_blocks(EVALUATE) if lang == "bash"]
     assert len(bash_blocks) == 1
     cli_lines = [
         shlex.split(line) for line in bash_blocks[0].splitlines() if line.strip()
@@ -187,10 +219,11 @@ def test_readme_quickstart_load_and_evaluate_examples_execute(readme_data):
         assert parsed.predictions == "predictions.csv"
 
 
-def test_readme_baseline_commands_and_batch_launchers_are_inspectable(tmp_path):
+def test_baselines_readme_commands_and_batch_launchers_are_inspectable(tmp_path):
+    cmd_section = BASELINES_README.split("## Commands", 1)[1]
     commands = [
         shlex.split(line)
-        for language, code in code_blocks(BASELINES)
+        for language, code in code_blocks(cmd_section)
         if language == "bash"
         for line in code.splitlines()
         if line.strip()
@@ -250,30 +283,49 @@ def test_readme_baseline_commands_and_batch_launchers_are_inspectable(tmp_path):
         )
 
 
-def test_readme_documents_actual_default_metrics_artifact(tmp_path):
+def test_baselines_readme_documents_actual_default_metrics_artifact(tmp_path):
     from baselines.run_utils import save_metrics
 
     results = pd.DataFrame({"f1": [0.75], "threshold": [0.5]})
     save_metrics(results, tmp_path)
     artifacts = list(tmp_path.iterdir())
     assert len(artifacts) == 1
-    assert f"`{artifacts[0].name}`" in BASELINES
+    assert f"`{artifacts[0].name}`" in BASELINES_README
     pd.testing.assert_frame_equal(pd.read_csv(artifacts[0]), results)
 
 
 def test_readme_assets_links_typography_and_no_internal_leaks():
-    assert "\u2014" not in README
-    prose = re.sub(r"<[^>]+>", "", re.sub(r"```.*?```", "", README, flags=re.DOTALL))
-    assert ";" not in prose.replace("&nbsp;", "")
-    assert "\n\n\n" not in README
     forbidden_tokens = (
         "-".join(("iditarod", "iclr", "27")),
         ".".join(("ddbuild", "io")),
         ".".join(("atlassian", "net")),
         "s3://",
+        "0.4.0",
+        "0.2.2",
+        "0.2.3",
+        "0.7.0",
     )
-    for forbidden in forbidden_tokens:
-        assert forbidden not in README
+    for doc in (README, BASELINES_README):
+        assert "\u2014" not in doc
+        prose = re.sub(r"<[^>]+>", "", re.sub(r"```.*?```", "", doc, flags=re.DOTALL))
+        assert ";" not in prose.replace("&nbsp;", "")
+        assert "\n\n\n" not in doc
+        for forbidden in forbidden_tokens:
+            assert forbidden not in doc
+        for language, code in code_blocks(doc):
+            if language == "python":
+                compile(code, "README", "exec")
+            else:
+                result = subprocess.run(
+                    ["bash", "-n"],
+                    input=code,
+                    text=True,
+                    capture_output=True,
+                    timeout=10,
+                )
+                assert result.returncode == 0, result.stderr
+
+    for forbidden in forbidden_tokens[:4]:
         assert forbidden not in (ROOT / "uv.lock").read_text()
         assert forbidden not in (ROOT / "requirements.txt").read_text()
 
@@ -291,21 +343,15 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
         "https://docs.astral.sh/uv/getting-started/installation/",
         "https://lightgbm.readthedocs.io/en/latest/FAQ.html",
         "LICENSE",
+        "baselines/README.md",
     }
-    for destination in re.findall(r"\[[^\]]+\]\(([^)]+)\)", README):
-        assert destination in allowed_urls, destination
-    for destination in re.findall(r'href="([^"]+)"', README):
-        assert destination in allowed_urls, destination
-    for path in re.findall(r"configs/[a-zA-Z0-9_./-]+\.yaml", README):
-        assert (ROOT / path).is_file(), path
-    for language, code in code_blocks(README):
-        if language == "python":
-            compile(code, "README", "exec")
-        else:
-            result = subprocess.run(
-                ["bash", "-n"], input=code, text=True, capture_output=True, timeout=10
-            )
-            assert result.returncode == 0, result.stderr
+    for doc in (README, BASELINES_README):
+        for destination in re.findall(r"\[[^\]]+\]\(([^)]+)\)", doc):
+            assert destination in allowed_urls, destination
+        for destination in re.findall(r'href="([^"]+)"', doc):
+            assert destination in allowed_urls, destination
+        for path in re.findall(r"configs/[a-zA-Z0-9_./-]+\.yaml", doc):
+            assert (ROOT / path).is_file(), path
 
 
 def test_readme_package_calls_use_named_valid_arguments():
@@ -349,8 +395,9 @@ def test_readme_install_separates_lightweight_sdk_and_locked_baselines():
         'pip install "git+https://github.com/DataDog/iditarod-bench.git"'
         in INSTALLATION
     )
-    assert "uv sync --locked" in INSTALLATION
-    assert "`uv sync --locked --group gpu`" in INSTALLATION
+    assert "uv sync --locked" not in INSTALLATION
+    assert "uv sync --locked" in BASELINES_README
+    assert "`uv sync --locked --group gpu`" in BASELINES_README
     assert project["project"]["requires-python"] == ">=3.12,<3.13"
     assert project["project"]["scripts"] == {"iditarod": "iditarod.__main__:main"}
     core_deps = {
@@ -373,14 +420,14 @@ def test_readme_install_separates_lightweight_sdk_and_locked_baselines():
     assert set(project["dependency-groups"]) == {"baselines", "dev", "gpu"}
 
 
-def test_readme_repository_tree_and_warnings():
-    assert re.findall(r"```text\n(.*?)```", BASELINES, re.DOTALL) == [
+def test_baselines_readme_repository_tree_and_warnings():
+    assert re.findall(r"```text\n(.*?)```", BASELINES_README, re.DOTALL) == [
         ".\n"
         "├── iditarod/   # Dataset loaders, evaluators and CLI\n"
         "├── baselines/  # Reference models, training and prediction\n"
         "├── configs/    # YAML recipes\n"
         "└── scripts/    # Task batch launchers\n"
     ]
-    assert "13, 75, 142, 271, 404" in BASELINES
-    assert README.count("> [!WARNING]\n> EmbeddingGemma is gated") == 1
-    assert README.count("> [!WARNING]\n> On macOS, LightGBM") == 1
+    assert "13, 75, 142, 271, 404" in BASELINES_README
+    assert BASELINES_README.count("> [!WARNING]\n> EmbeddingGemma is gated") == 1
+    assert BASELINES_README.count("> [!WARNING]\n> On macOS, LightGBM") == 1
