@@ -26,10 +26,10 @@ def load_source_task_data(
     load_traces: bool = True,
     trace_columns: list[str] | None = None,
 ) -> dict[str, pd.DataFrame]:
-    """Load source-specific labels/traces from the local/public bucket tree.
+    """Load source-specific labels and traces from a local tree or Hugging Face.
 
     ``download=False`` requires local files. ``load_traces=False`` reads only
-    labels. Local and anonymous remote reads project columns without a raw cache.
+    labels. Local and remote reads project columns without a raw cache.
     """
     _validate_trace_options(load_traces, trace_columns)
     resolved_test_sources = _resolve_sources(train_source, test_sources)

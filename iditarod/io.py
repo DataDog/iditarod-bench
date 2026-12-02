@@ -1,8 +1,8 @@
-"""Local/public dataset I/O, separate from task decoding.
+"""Local and Hugging Face Hub dataset I/O, separate from task decoding.
 
-``data_root`` contains task prefixes such as ``TraceRetrieval/v0.2.3``.
+``data_root`` contains local task prefixes such as ``TraceRetrieval/v0.2.3``.
 Parquet reads prefer manual local files, otherwise project columns directly
-from anonymous S3 without persisting raw files.
+from the pinned Hugging Face dataset revision without persisting raw files.
 """
 
 import hashlib
@@ -12,13 +12,12 @@ import tempfile
 from pathlib import Path
 
 import pandas as pd
-from pyarrow import fs
 
 from iditarod.config import (
     DEFAULT_DATA_ROOT,
-    PUBLIC_DATA_BUCKET,
-    PUBLIC_DATA_REGION,
+    HF_DATASET_REPOS,
     TASK_PREFIXES,
+    pinned_hf_dataset_revision,
 )
 
 
@@ -38,7 +37,7 @@ def dataset_path(
     data_root: str | Path | None = None,
     version: str | None = None,
 ) -> Path:
-    """Local path in the same tree as the public bucket, without any I/O."""
+    """Local path under ``data_root/<Task>/v<ver>/``, without any I/O."""
     prefix = _task_prefix(task, version)
     _validate_parts(parts)
     root = (
@@ -50,6 +49,20 @@ def dataset_path(
     return path
 
 
+def hf_dataset_uri(
+    task: str,
+    *parts: str,
+    version: str | None = None,
+) -> str:
+    """Pinned Hugging Face Hub URI for one released Parquet object."""
+    _validate_parts(parts)
+    sha = pinned_hf_dataset_revision(task, version)
+    repo = HF_DATASET_REPOS[task]
+    if not parts:
+        return f"hf://datasets/{repo}@{sha}"
+    return "/".join((f"hf://datasets/{repo}@{sha}", *parts))
+
+
 def read_parquet(
     task: str,
     *parts: str,
@@ -58,7 +71,7 @@ def read_parquet(
     download: bool = True,
     columns: list[str] | None = None,
 ) -> pd.DataFrame:
-    """Read one local or anonymous remote Parquet object, without a raw disk cache.
+    """Read one local or pinned Hugging Face Parquet object, without a raw disk cache.
 
     ``download`` permits remote reads for compatibility with task-loader options.
     When false, a missing local file raises before any filesystem/network setup.
@@ -69,13 +82,8 @@ def read_parquet(
         return pd.read_parquet(path, engine="pyarrow", columns=columns)
     if not download:
         raise FileNotFoundError(path)
-    key = "/".join((PUBLIC_DATA_BUCKET, _task_prefix(task, version), *parts))
-    return pd.read_parquet(
-        key,
-        engine="pyarrow",
-        filesystem=fs.S3FileSystem(anonymous=True, region=PUBLIC_DATA_REGION),
-        columns=columns,
-    )
+    uri = hf_dataset_uri(task, *parts, version=version)
+    return _read_remote_parquet(uri, columns=columns)
 
 
 def atomic_json_write(path: Path, data: dict) -> None:
@@ -94,12 +102,20 @@ def atomic_json_write(path: Path, data: dict) -> None:
         raise
 
 
+def _read_remote_parquet(
+    uri: str,
+    *,
+    columns: list[str] | None = None,
+) -> pd.DataFrame:
+    return pd.read_parquet(uri, engine="pyarrow", columns=columns)
+
+
 def _task_prefix(task: str, version: str | None) -> str:
     try:
         prefix = TASK_PREFIXES[task]
     except KeyError:
         raise ValueError(
-            f"Unknown public task {task!r}; expected one of {sorted(TASK_PREFIXES)}"
+            f"Unknown public task {task!r}, expected one of {sorted(TASK_PREFIXES)}"
         ) from None
     if version is not None:
         _validate_parts((version,))

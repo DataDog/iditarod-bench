@@ -30,7 +30,7 @@ def offline_cpu(monkeypatch, tmp_path):
     from iditarod import io
 
     monkeypatch.setattr(
-        io.fs, "S3FileSystem", lambda *a, **k: pytest.fail("Unexpected network access")
+        io, "_read_remote_parquet", lambda *a, **k: pytest.fail("Unexpected network access")
     )
 
 
