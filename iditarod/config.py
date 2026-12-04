@@ -12,6 +12,13 @@ HF_DATASET_REPOS = {
     "ep": "Datadog/Iditarod-EP",
     "lb": "Datadog/Iditarod-LB",
 }
+HF_DATASET_REVISIONS = {
+    "ep": "82228609d1aa522760ea3a3b6f1b431adc38f596",
+    "lb": "235e43dfe8f05960b9747823f0e54918d2c22693",
+    "tr": "796837227d2c109e2bd6caf40329c7b6c7ec8a1c",
+    "fd": "4d5a98acde8cfbe9ddae68beacd91f88fe4502e2",
+}
+OFFICIAL_SEEDS = (13, 75, 142, 271, 404)
 
 # Local directory layout versions used by manual data_root trees and baseline caches.
 TR_VERSION = "0.2.3"

@@ -1,0 +1,29 @@
+schema_version: 1
+slug: time-series-only
+model: Time-series-only
+organization: Datadog AI Research
+role: baseline
+input_format: Baseline
+subfamily: Task Baseline
+pretrained: null
+training_regime: Task baseline
+params_label: '-'
+params_count: 0
+output_dim: 0
+config_summary: Three-cell APM metric MLP without traces
+deterministic: false
+code_url: https://github.com/DataDog/iditarod-bench
+report_url: ''
+weights_url: ''
+covered_units:
+- fd_trace_time_series
+attestations:
+  no_test_leakage: true
+  validation_only_selection: true
+sdk_version: 0.1.0
+dataset_revisions:
+  ep: 82228609d1aa522760ea3a3b6f1b431adc38f596
+  lb: 235e43dfe8f05960b9747823f0e54918d2c22693
+  tr: 796837227d2c109e2bd6caf40329c7b6c7ec8a1c
+  fd: 4d5a98acde8cfbe9ddae68beacd91f88fe4502e2
+input_sha256: {}

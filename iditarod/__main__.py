@@ -18,6 +18,12 @@ from iditarod.eval import evaluate_predictions_report, write_report
 from iditarod.fd.eval import print_results as print_fd_results
 from iditarod.intrinsic.error_pattern.eval import print_results as print_ep_results
 from iditarod.intrinsic.latency_bottleneck.eval import print_results as print_lb_results
+from iditarod.leaderboard import (
+    build_submission,
+    compile_leaderboard_tables,
+    discover_submissions,
+    format_submission_preview,
+)
 from iditarod.tr.eval import print_results as print_tr_results
 
 
@@ -99,6 +105,43 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="Require local dataset files without contacting Hugging Face",
     )
+
+    s = sub.add_parser(
+        "submit",
+        help="Build or validate a Leaderboard submission folder",
+        allow_abbrev=False,
+    )
+    s.add_argument(
+        "target",
+        help="Path to a submission YAML spec (build mode) or a submission directory (with --check)",
+    )
+    s.add_argument(
+        "--output",
+        default=None,
+        help="Target submission directory in build mode (default: leaderboard/submissions/<slug>)",
+    )
+    s.add_argument(
+        "--check",
+        action="store_true",
+        help="Validate existing submission folder(s) offline without reading prediction files",
+    )
+    s.add_argument(
+        "--compile-out",
+        default=None,
+        help="Optional directory to write compiled Leaderboard CSV tables",
+    )
+    s.add_argument(
+        "--data-root",
+        default=None,
+        help="Optional local dataset directory override in build mode",
+    )
+    s.add_argument(
+        "--offline",
+        dest="download",
+        action="store_false",
+        default=True,
+        help="Require local dataset files without contacting Hugging Face in build mode",
+    )
     return parser
 
 
@@ -123,6 +166,27 @@ def _print_task_results(
 def main(argv: Sequence[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "submit":
+        if args.check:
+            if args.output is not None:
+                raise ValueError("--output cannot be combined with --check")
+            validated_list = discover_submissions(args.target)
+            for item in validated_list:
+                print(format_submission_preview(item))
+            if args.compile_out is not None:
+                compile_leaderboard_tables(validated_list, output_dir=args.compile_out)
+        else:
+            built = build_submission(
+                args.target,
+                output_dir=args.output,
+                data_root=args.data_root,
+                download=args.download,
+            )
+            print(format_submission_preview(built))
+            if args.compile_out is not None:
+                compile_leaderboard_tables([built], output_dir=args.compile_out)
+        return
+
     report = evaluate_predictions_report(
         args.task,
         args.predictions,

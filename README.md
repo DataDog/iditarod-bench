@@ -70,6 +70,15 @@ Expected columns in `predictions.csv`:
 | `tr` | `query_id`, `trace_id`, `score` | Relevance score for every candidate `(query_id, trace_id)` pair in `test.parquet` |
 | `fd` | `instance_id`, `score` | Faulty-deployment score per test deployment (`--threshold` defaults to `0.5` and can be calibrated on a validation split via `iditarod.fd.eval.best_f1_threshold`) |
 
+## Leaderboard Submissions
+
+Build and verify a 5-seed submission (`metadata.yaml` and `seed_metrics.csv`) for the [Iditarod Leaderboard](https://huggingface.co/spaces/Datadog/Iditarod), or inspect existing entries under `leaderboard/submissions/`:
+
+```bash
+iditarod submit submission.yaml --output leaderboard/submissions/my-model
+iditarod submit --check leaderboard/submissions
+```
+
 ## Load Datasets
 
 ### Hugging Face `datasets`
