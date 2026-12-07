@@ -4,10 +4,10 @@ External encoder entries for the [Iditarod Leaderboard](https://huggingface.co/s
 
 ## 1. Benchmark Rules
 
-- **Five official seeds:** Report every stochastic result across seeds `13, 75, 142, 271, 404` (`mean` and sample `std` with `ddof=1`). Parameter-free deterministic encoders may set `deterministic: true` (`std = 0.0`).
-- **Complete vs. partial coverage:**
-  - Entering the **Overall** tab requires a single general-purpose trace encoder architecture covering all four canonical units: `ep` (both `datadog` and `uber` trainings scored on both test splits), `lb` (same 4 source pairs), `tr` at `B = 1`, and `fd` on `trace_time_series` across `FD-30s`, `FD-1m`, `FD-5m`, and `FD-10m`.
-  - Partial encoder submissions are welcome (any subset of tasks, a single `B` on `TR`, or a single modality track on `FD`). They appear in their covered task tabs without shifting **Overall** ranks.
+- **Five official seeds:** Report every stochastic result across seeds `13, 75, 142, 271, 404`. Parameter-free deterministic encoders may set `deterministic: true` (`std = 0.0`).
+- **Partial vs. Overall coverage:**
+  - **Partial submissions:** You may submit any non-empty subset of tasks, a single budget on `TR` (`B=1` or `B=3`), or a single modality track on `FD` (`trace_time_series` or `trace_only`). Covered units appear in their respective task tabs without shifting **Overall** ranks.
+  - **Overall tab:** Entering the **Overall** ranking requires a single general-purpose trace encoder architecture covering all four canonical units: `ep`, `lb`, `tr` (`B=1`), and `fd` (`trace_time_series`).
 - **Strict test coverage:** Every submitted CSV must come from `evaluate_predictions(..., strict=True)` (`0` missing or extra test IDs).
 - **Reproducibility link:** Include a public `url` pointing to your code, model weights, or technical report.
 
@@ -23,8 +23,8 @@ leaderboard/encoders/my-encoder/
 ├── metadata.yaml
 ├── ep.csv          # optional if not evaluated on EP
 ├── lb.csv          # optional if not evaluated on LB
-├── tr.csv          # optional if not evaluated on TR (B=1, B=3, or both)
-└── fd.csv          # optional if not evaluated on FD (trace_time_series, trace_only, or both)
+├── tr.csv          # optional if not evaluated on TR
+└── fd.csv          # optional if not evaluated on FD
 ```
 
 ### `metadata.yaml`
@@ -42,24 +42,24 @@ config_summary: "layers: 4, heads: 8, pool: mean"  # optional
 
 ### Task CSVs
 
-Each task CSV preserves the exact columns returned by `iditarod.eval.evaluate_predictions(..., strict=True)`, with run identifiers prepended:
+Each task CSV keeps the exact columns returned by `iditarod.eval.evaluate_predictions(..., strict=True)`, with run identifiers prepended:
 
-- `ep.csv`: `train_source, seed, ...` (`train_source` in `{datadog, uber}`)
-- `lb.csv`: `train_source, seed, ...` (`train_source` in `{datadog, uber}`)
-- `tr.csv`: `B, seed, ...` (`B` in `{1, 3}`)
-- `fd.csv`: `track, subtask, seed, ...` (`track` in `{trace_time_series, trace_only}`, `subtask` in `{FD-30s, FD-1m, FD-5m, FD-10m}`)
+| File | Prepended Columns | Required Runs per Seed (`13, 75, 142, 271, 404`) |
+| --- | --- | --- |
+| `ep.csv` | `train_source, seed` | Both `train_source` splits (`datadog`, `uber`), each evaluated on both `datadog` and `uber` test splits |
+| `lb.csv` | `train_source, seed` | Both `train_source` splits (`datadog`, `uber`), each evaluated on both `datadog` and `uber` test splits |
+| `tr.csv` | `B, seed` | `B=1`, `B=3`, or both, scoring all candidate `(query_id, trace_id)` pairs in `qrels/B{1,3}/test.parquet` |
+| `fd.csv` | `track, subtask, seed` | `trace_time_series`, `trace_only`, or both, across all four windows (`FD-30s`, `FD-1m`, `FD-5m`, `FD-10m`) |
 
-Example snippet to export `ep.csv` and `tr.csv` directly from your prediction files:
+Example exporting `ep.csv` (same structure for `lb.csv`):
 
 ```python
 import pandas as pd
 from iditarod.eval import evaluate_predictions
 
-SEEDS = (13, 75, 142, 271, 404)
-
-ep_rows = []
+rows = []
 for train_source in ("datadog", "uber"):
-    for seed in SEEDS:
+    for seed in (13, 75, 142, 271, 404):
         df = evaluate_predictions(
             task="ep",
             predictions=f"runs/ep_{train_source}_s{seed}/predictions.csv",
@@ -67,11 +67,18 @@ for train_source in ("datadog", "uber"):
         )
         df.insert(0, "seed", seed)
         df.insert(0, "train_source", train_source)
-        ep_rows.append(df)
-pd.concat(ep_rows, ignore_index=True).to_csv("leaderboard/encoders/my-encoder/ep.csv", index=False)
+        rows.append(df)
+pd.concat(rows, ignore_index=True).to_csv("leaderboard/encoders/my-encoder/ep.csv", index=False)
+```
 
-tr_rows = []
-for seed in SEEDS:
+Example exporting `tr.csv`:
+
+```python
+import pandas as pd
+from iditarod.eval import evaluate_predictions
+
+rows = []
+for seed in (13, 75, 142, 271, 404):
     df = evaluate_predictions(
         task="tr",
         B=1,
@@ -80,8 +87,8 @@ for seed in SEEDS:
     )
     df.insert(0, "seed", seed)
     df.insert(0, "B", 1)
-    tr_rows.append(df)
-pd.concat(tr_rows, ignore_index=True).to_csv("leaderboard/encoders/my-encoder/tr.csv", index=False)
+    rows.append(df)
+pd.concat(rows, ignore_index=True).to_csv("leaderboard/encoders/my-encoder/tr.csv", index=False)
 ```
 
 ## 3. Validate Locally and Open a Pull Request
