@@ -5,5 +5,8 @@
 
 ## Submission Checklist
 
-- [ ] Evaluated across all five official seeds (`13, 75, 142, 271, 404`) with `iditarod.eval.evaluate_predictions(..., strict=True)` (`0` missing or extra test IDs).
-- [ ] Filtered `traces.parquet` by `train` trace IDs before any self-supervised pretraining, vocabulary construction, or feature normalization (no test trace leakage).
+- [ ] Evaluated on the test splits across all five official seeds (`13, 75, 142, 271, 404`) with `strict=True`.
+- [ ] No test-split data was used during pretraining or training.
+
+## Additional Details
+
