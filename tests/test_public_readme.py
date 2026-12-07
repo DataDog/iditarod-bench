@@ -308,6 +308,7 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
         ".".join(("ddbuild", "io")),
         ".".join(("atlassian", "net")),
         "s3://",
+        "/Users/",
         "0.4.0",
         "0.2.2",
         "0.2.3",
@@ -333,7 +334,7 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
                 )
                 assert result.returncode == 0, result.stderr
 
-    for forbidden in forbidden_tokens[:4]:
+    for forbidden in forbidden_tokens[:5]:
         assert forbidden not in (ROOT / "uv.lock").read_text()
         assert forbidden not in (ROOT / "requirements.txt").read_text()
 
