@@ -1,0 +1,8 @@
+name: Set Transformer
+input_format: Set
+subfamily: Set Network
+pretrained: false
+params_count: 1450000
+output_dim: 128
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'ISAB blocks: 5, heads: 8, inducing points: 32, PMA seeds: 1'

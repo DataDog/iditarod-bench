@@ -1,0 +1,3 @@
+name: Time-series-only
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Three-cell APM metric MLP without traces

@@ -1,0 +1,8 @@
+name: Graphormer
+input_format: Graph
+subfamily: Graph Transformer
+pretrained: false
+params_count: 43800000
+output_dim: 768
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'layers: 12, heads: 16, max spatial distance: 20, pool: virtual node'

@@ -1,0 +1,9 @@
+name: GT
+input_format: Graph
+subfamily: Graph Transformer
+pretrained: false
+params_count: 1840000
+output_dim: 128
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'layers: 10, heads: 8, Laplacian eigenvectors: 8, norm: batch, pool:
+  mean'

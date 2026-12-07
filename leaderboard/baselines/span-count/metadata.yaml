@@ -1,0 +1,4 @@
+name: Span count
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Logistic classifier on trace span count
+deterministic: true

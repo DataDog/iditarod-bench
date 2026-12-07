@@ -1,0 +1,9 @@
+name: DAGNN
+input_format: DAG
+subfamily: DAG GNN
+pretrained: false
+params_count: 970000
+output_dim: 128
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'layers: 2, propagation: bidirectional, aggregation: attention, pool:
+  max endpoint'

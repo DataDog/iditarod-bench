@@ -1,0 +1,8 @@
+name: AnyGraph
+input_format: Graph
+subfamily: Graph Foundation Model
+pretrained: true
+params_count: 16900000
+output_dim: 512
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'pool: mean'

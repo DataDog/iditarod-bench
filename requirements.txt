@@ -257,6 +257,7 @@ pyyaml==6.0.3
     #   accelerate
     #   datasets
     #   huggingface-hub
+    #   iditarod
     #   ir-datasets
     #   lightning
     #   peft

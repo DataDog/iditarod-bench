@@ -1,0 +1,3 @@
+name: Trace-zero
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Multimodal classifier with zeroed trace vector control

@@ -524,6 +524,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pyarrow" },
+    { name = "pyyaml" },
     { name = "ranx" },
     { name = "scikit-learn" },
 ]
@@ -568,6 +569,7 @@ requires-dist = [
     { name = "numpy", specifier = ">=1.26.0" },
     { name = "pandas", specifier = ">=2.1.0" },
     { name = "pyarrow", specifier = ">=15.0.0" },
+    { name = "pyyaml", specifier = ">=6.0.0" },
     { name = "ranx", specifier = ">=0.3.16" },
     { name = "scikit-learn", specifier = ">=1.4.0" },
 ]

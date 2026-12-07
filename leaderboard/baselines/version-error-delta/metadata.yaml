@@ -1,0 +1,4 @@
+name: Version-error delta
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Post-minus-baseline error-rate heuristic
+deterministic: true

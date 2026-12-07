@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=1.26.0",
     "pandas>=2.1.0",
     "pyarrow>=15.0.0",
+    "PyYAML>=6.0.0",
     "ranx>=0.3.16",
     "scikit-learn>=1.4.0",
 ]

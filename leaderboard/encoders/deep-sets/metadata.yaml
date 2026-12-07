@@ -1,0 +1,8 @@
+name: Deep Sets
+input_format: Set
+subfamily: Set Network
+pretrained: false
+params_count: 1480000
+output_dim: 128
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'phi layers: 4, rho layers: 4, hidden dim: 384, pool: sum'

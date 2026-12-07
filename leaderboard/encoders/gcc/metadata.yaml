@@ -1,0 +1,8 @@
+name: GCC
+input_format: Graph
+subfamily: Graph Foundation Model
+pretrained: true
+params_count: 61900
+output_dim: 64
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'pool: sum'

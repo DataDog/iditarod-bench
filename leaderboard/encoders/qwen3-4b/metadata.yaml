@@ -1,0 +1,9 @@
+name: Qwen3-4B
+input_format: Text
+subfamily: Language Model
+pretrained: true
+params_count: 4000000000
+output_dim: 2560
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'chunk: 32,768, overlap: 256, token pool: last, chunk pool: weighted
+  mean'
