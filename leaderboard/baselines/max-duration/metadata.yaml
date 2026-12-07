@@ -1,0 +1,4 @@
+name: Max duration
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Logistic classifier on longest-span duration
+deterministic: true

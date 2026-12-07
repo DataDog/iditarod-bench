@@ -1,0 +1,8 @@
+name: MiniLM
+input_format: Text
+subfamily: Language Model
+pretrained: true
+params_count: 22700000
+output_dim: 384
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'chunk: 256, overlap: 64, token pool: mean, chunk pool: weighted mean'

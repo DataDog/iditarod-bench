@@ -36,7 +36,9 @@ VALIDATE = _load_validator()
 def test_committed_witness_entries_validate_and_preview(capsys):
     entries = VALIDATE.validate_target(LEADERBOARD_DIR, enforce_official_counts=True)
     by_slug = {e.slug: e for e in entries}
-    assert sorted(by_slug) == ["bm25", "dagnn", "qwen3-4b", "scpv", "time-series-only"]
+    for witness in ("bm25", "dagnn", "qwen3-4b", "scpv", "time-series-only"):
+        assert witness in by_slug
+    assert len(by_slug) >= 29
 
     assert by_slug["dagnn"].role == "encoder"
     assert by_slug["dagnn"].overall_eligible is True
@@ -57,7 +59,7 @@ def test_committed_witness_entries_validate_and_preview(capsys):
     VALIDATE.main([str(LEADERBOARD_DIR)])
     out = capsys.readouterr().out
     assert "Entry: DAGNN (dagnn)" in out
-    assert "Validated 5 entry folder(s) (3 encoder(s), 2 baseline(s))." in out
+    assert f"Validated {len(by_slug)} entry folder(s)" in out
 
 
 def test_evaluate_predictions_output_maps_directly_to_entry_csvs_and_optional_config_summary(

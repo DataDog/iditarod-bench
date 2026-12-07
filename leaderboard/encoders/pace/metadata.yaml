@@ -1,0 +1,8 @@
+name: PACE
+input_format: DAG
+subfamily: DAG Transformer
+pretrained: false
+params_count: 1070000
+output_dim: 128
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'layers: 3, heads: 8, pool: virtual sink'

@@ -1,0 +1,3 @@
+name: Trace-handcrafted
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 25-dimensional structural and span-type trace summary

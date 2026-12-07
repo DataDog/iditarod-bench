@@ -1,0 +1,4 @@
+name: Majority
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Class-prior constant baseline
+deterministic: true

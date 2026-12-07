@@ -1,0 +1,8 @@
+name: DAGformer
+input_format: DAG
+subfamily: DAG Transformer
+pretrained: false
+params_count: 1710000
+output_dim: 128
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'layers: 4, heads: 8, extractor: 3-hop, encoding: depth, pool: mean'

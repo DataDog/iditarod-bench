@@ -1,0 +1,8 @@
+name: OpenGraph
+input_format: Graph
+subfamily: Graph Foundation Model
+pretrained: true
+params_count: 25200000
+output_dim: 1024
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'pool: sum'

@@ -1,12 +1,16 @@
+<p align="center">
+  <a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="../assets/leaderboard-badge.svg"></a>
+</p>
+
 # Submitting to the Iditarod Leaderboard
 
-External encoder entries for the [Iditarod Leaderboard](https://huggingface.co/spaces/Datadog/Iditarod) live under `leaderboard/encoders/`. To submit an encoder, evaluate your predictions across the five official seeds (`13, 75, 142, 271, 404`) with `iditarod.eval.evaluate_predictions(..., strict=True)`, validate your folder locally with `leaderboard/validate.py`, and [open a Leaderboard Submission Pull Request](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md).
+To submit a trace encoder, evaluate your predictions across the five official seeds (`13, 75, 142, 271, 404`) with `iditarod.eval.evaluate_predictions(..., strict=True)` and [open a Leaderboard Submission Pull Request](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md).
 
 ## 1. Benchmark Rules
 
-- **Five official seeds:** Report every stochastic result across seeds `13, 75, 142, 271, 404`. Parameter-free deterministic encoders may set `deterministic: true` (`std = 0.0`).
+- **Five official seeds:** Report every result across seeds `13, 75, 142, 271, 404`.
 - **Partial vs. Overall coverage:**
-  - **Partial submissions:** You may submit any non-empty subset of tasks, a single budget on `TR` (`B=1` or `B=3`), or a single modality track on `FD` (`trace_time_series` or `trace_only`). Covered units appear in their respective task tabs without shifting **Overall** ranks.
+  - **Partial submissions:** Partial encoder submissions are welcome (any non-empty subset of tasks, a single budget `B=1` or `B=3` on `TR`, or a single modality track `trace_time_series` or `trace_only` on `FD`) and appear in their respective task tabs.
   - **Overall tab:** Entering the **Overall** ranking requires a single general-purpose trace encoder architecture covering all four canonical units: `ep`, `lb`, `tr` (`B=1`), and `fd` (`trace_time_series`).
 - **Strict test coverage:** Every submitted CSV must come from `evaluate_predictions(..., strict=True)` (`0` missing or extra test IDs).
 - **Reproducibility link:** Include a public `url` pointing to your code, model weights, or technical report.
@@ -91,12 +95,6 @@ for seed in (13, 75, 142, 271, 404):
 pd.concat(rows, ignore_index=True).to_csv("leaderboard/encoders/my-encoder/tr.csv", index=False)
 ```
 
-## 3. Validate Locally and Open a Pull Request
+## 3. Open a Pull Request
 
-Run the offline validator from the repository root to verify all schemas, seed counts, and metric invariants, and preview your Leaderboard scores:
-
-```bash
-python leaderboard/validate.py leaderboard/encoders/my-encoder
-```
-
-Then [open a Pull Request using the Leaderboard Submission template](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md) adding `leaderboard/encoders/my-encoder/` and paste the validator preview into the PR description.
+[Open a Pull Request using the Leaderboard Submission template](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md) adding `leaderboard/encoders/<your-encoder>/`. GitHub Actions automatically validates schemas, seed counts, and metric invariants on the Pull Request and renders a preview of your Leaderboard scores (you can also run `python leaderboard/validate.py leaderboard/encoders/<your-encoder>` locally beforehand if desired).

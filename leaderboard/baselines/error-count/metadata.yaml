@@ -1,0 +1,4 @@
+name: Error count
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Logistic classifier on trace error-span count
+deterministic: true

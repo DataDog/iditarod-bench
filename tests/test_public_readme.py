@@ -344,6 +344,8 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
 
     for asset_path in re.findall(r'(?:src|srcset)="(assets/[^"]+)"', README):
         assert (ROOT / asset_path).is_file(), asset_path
+    for asset_path in re.findall(r'src="(\.\./assets/[^"]+)"', LEADERBOARD_README):
+        assert (ROOT / "leaderboard" / asset_path).resolve().is_file(), asset_path
 
     allowed_urls = {
         HF_COLLECTION_URL,

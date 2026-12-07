@@ -1,0 +1,9 @@
+name: Gemma 3
+input_format: Text
+subfamily: Language Model
+pretrained: true
+params_count: 300000000
+output_dim: 768
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'chunk: 2,048, overlap: 256, token pool: mean, chunk pool: weighted
+  mean'
