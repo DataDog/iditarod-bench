@@ -1,10 +1,10 @@
 # Submitting to the Iditarod Leaderboard
 
 <p>
-  <a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="../assets/leaderboard-badge.svg"></a>
+  <a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="../assets/leaderboard-badge.svg"></a> <a href="https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md"><img alt="Submit Encoder PR" src="../assets/submit-pr-badge.svg"></a>
 </p>
 
-To submit a trace encoder, evaluate your predictions on the test sets across the five official seeds (`13, 75, 142, 271, 404`) with `iditarod.eval.evaluate_predictions(..., strict=True)` and [open a Leaderboard Submission Pull Request](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md).
+To submit a trace encoder, evaluate your test-set predictions across the five official seeds (`13, 75, 142, 271, 404`) with `iditarod.eval.evaluate_predictions(..., strict=True)` and [open a Leaderboard Submission Pull Request](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md).
 
 ## 1. Benchmark Rules
 
