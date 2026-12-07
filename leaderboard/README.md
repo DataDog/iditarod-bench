@@ -97,4 +97,4 @@ pd.concat(rows, ignore_index=True).to_csv("leaderboard/encoders/my-encoder/tr.cs
 
 ## 3. Open a Pull Request
 
-[Open a Pull Request using the Leaderboard Submission template](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md) adding `leaderboard/encoders/<your-encoder>/`. GitHub Actions automatically validates schemas, seed counts, and metric invariants on the Pull Request and renders a preview of your Leaderboard scores (you can also run `python leaderboard/validate.py leaderboard/encoders/<your-encoder>` locally beforehand if desired).
+[Open a Pull Request using the Leaderboard Submission template](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md) adding `leaderboard/encoders/<your-encoder>/`. You can run `python leaderboard/validate.py leaderboard/encoders/<your-encoder>` locally beforehand to check your submission
