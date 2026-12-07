@@ -1,0 +1,8 @@
+name: GIN
+input_format: Graph
+subfamily: MPNN
+pretrained: false
+params_count: 800000
+output_dim: 256
+url: https://github.com/DataDog/iditarod-bench
+config_summary: 'layers: 4, hidden dim: 128, pool: JK-sum'
