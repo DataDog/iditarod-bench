@@ -70,6 +70,14 @@ Expected columns in `predictions.csv`:
 | `tr` | `query_id`, `trace_id`, `score` | Relevance score for every candidate `(query_id, trace_id)` pair in `test.parquet` |
 | `fd` | `instance_id`, `score` | Faulty-deployment score per test deployment (`--threshold` defaults to `0.5` and can be calibrated on a validation split via `iditarod.fd.eval.best_f1_threshold`) |
 
+## Leaderboard Submissions
+
+Reference encoder entries live under `leaderboard/encoders/` and can be validated offline before opening a Pull Request for the [Iditarod Leaderboard](https://huggingface.co/spaces/Datadog/Iditarod):
+
+```bash
+python leaderboard/validate.py leaderboard/encoders/dagnn
+```
+
 ## Load Datasets
 
 ### Hugging Face `datasets`

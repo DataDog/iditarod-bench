@@ -144,6 +144,7 @@ def test_readme_section_order_puts_evaluation_ahead_of_loading():
         "Tasks and Datasets",
         "Installation",
         "Evaluate Predictions",
+        "Leaderboard Submissions",
         "Load Datasets",
         "Paper Baselines",
         "Citation",
@@ -415,6 +416,7 @@ def test_readme_install_separates_lightweight_sdk_and_locked_baselines():
         "numpy",
         "pandas",
         "pyarrow",
+        "PyYAML",
         "ranx",
         "scikit-learn",
     }

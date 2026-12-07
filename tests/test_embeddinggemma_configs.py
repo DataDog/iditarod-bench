@@ -111,7 +111,7 @@ def test_embeddinggemma_existing_launchers_discover_all_new_recipes(task, axis):
 
 
 def test_embeddinggemma_readme_documents_gated_access_as_warning():
-    readme = (ROOT / "README.md").read_text()
+    readme = (ROOT / "baselines" / "README.md").read_text()
     assert (
         "> [!WARNING]\n"
         "> EmbeddingGemma is gated on Hugging Face: you must already have access under the Gemma terms "

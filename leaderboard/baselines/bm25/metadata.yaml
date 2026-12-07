@@ -1,0 +1,4 @@
+name: BM25
+url: https://github.com/DataDog/iditarod-bench
+config_summary: Lexical BM25 over serialized span text
+deterministic: true

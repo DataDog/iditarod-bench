@@ -1,0 +1,8 @@
+name: SCPV
+input_format: Call-path
+subfamily: Call-Path Vector
+pretrained: false
+params_count: 0
+output_dim: 0
+url: https://github.com/DataDog/iditarod-bench
+config_summary: z-scored service-operation call-path counts

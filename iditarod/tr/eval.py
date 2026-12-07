@@ -151,33 +151,30 @@ def _compute_metrics(
 ) -> dict[str, float]:
     """Compute graded + binary IR metrics for a single subset."""
     run_dict: dict[str, dict[str, float]] = {}
-    for _, row in predictions_df.iterrows():
-        qid = str(row["query_id"])
-        tid = str(row["trace_id"])
-        run_dict.setdefault(qid, {})[tid] = float(row["score"])
+    pred_qids = predictions_df["query_id"].astype(str).tolist()
+    pred_tids = predictions_df["trace_id"].astype(str).tolist()
+    pred_scores = predictions_df["score"].astype(float).tolist()
+    for qid, tid, score in zip(pred_qids, pred_tids, pred_scores):
+        run_dict.setdefault(qid, {})[tid] = score
     run = Run(run_dict)
 
     # Graded qrels with exponential gain: 2^r - 1
     graded_dict: dict[str, dict[str, int]] = {}
-    for _, row in qrels_df.iterrows():
-        qid = str(row["query_id"])
-        tid = str(row["trace_id"])
-        graded_dict.setdefault(qid, {})[tid] = 2 ** int(row["relevance"]) - 1
+    qrel_qids = qrels_df["query_id"].astype(str).tolist()
+    qrel_tids = qrels_df["trace_id"].astype(str).tolist()
+    qrel_rels = qrels_df["relevance"].astype(int).tolist()
+    for qid, tid, rel in zip(qrel_qids, qrel_tids, qrel_rels):
+        graded_dict.setdefault(qid, {})[tid] = (1 << rel) - 1
     graded_qrels = Qrels(graded_dict)
 
     # Binary qrels (label==max -> 1, else 0), restricted to queries with exact match
-    qids_with_exact = set(
-        qrels_df.loc[qrels_df["relevance"] == NUM_LABELS - 1, "query_id"].unique()
-    )
+    max_rel = NUM_LABELS - 1
+    qids_with_exact = {qid for qid, rel in zip(qrel_qids, qrel_rels) if rel == max_rel}
     binary_dict: dict[str, dict[str, int]] = {}
-    for _, row in qrels_df.iterrows():
-        qid = str(row["query_id"])
-        if row["query_id"] not in qids_with_exact:
+    for qid, tid, rel in zip(qrel_qids, qrel_tids, qrel_rels):
+        if qid not in qids_with_exact:
             continue
-        tid = str(row["trace_id"])
-        binary_dict.setdefault(qid, {})[tid] = (
-            1 if int(row["relevance"]) == NUM_LABELS - 1 else 0
-        )
+        binary_dict.setdefault(qid, {})[tid] = 1 if rel == max_rel else 0
     with warnings.catch_warnings():
         warnings.filterwarnings(
             "ignore", message=".*unsafe cast from uint64 to int64.*"
