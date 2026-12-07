@@ -25,6 +25,10 @@ from iditarod.config import (
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
 BASELINES_README = (ROOT / "baselines" / "README.md").read_text()
+LEADERBOARD_README = (ROOT / "leaderboard" / "README.md").read_text()
+PR_TEMPLATE = (
+    ROOT / ".github" / "PULL_REQUEST_TEMPLATE" / "leaderboard_submission.md"
+).read_text()
 INSTALLATION = README.split("## Installation", 1)[1].split("\n## ", 1)[0]
 EVALUATE = README.split("## Evaluate Predictions", 1)[1].split("\n## ", 1)[0]
 LOAD = README.split("## Load Datasets", 1)[1].split("\n## ", 1)[0]
@@ -314,7 +318,7 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
         "0.2.3",
         "0.7.0",
     )
-    for doc in (README, BASELINES_README):
+    for doc in (README, BASELINES_README, LEADERBOARD_README, PR_TEMPLATE):
         assert "\u2014" not in doc
         prose = re.sub(r"<[^>]+>", "", re.sub(r"```.*?```", "", doc, flags=re.DOTALL))
         assert ";" not in prose.replace("&nbsp;", "")
@@ -324,7 +328,7 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
         for language, code in code_blocks(doc):
             if language == "python":
                 compile(code, "README", "exec")
-            else:
+            elif language == "bash":
                 result = subprocess.run(
                     ["bash", "-n"],
                     input=code,
@@ -351,8 +355,10 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
         "https://www.python.org/downloads/",
         "https://docs.astral.sh/uv/getting-started/installation/",
         "https://lightgbm.readthedocs.io/en/latest/FAQ.html",
+        "https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md",
         "LICENSE",
         "baselines/README.md",
+        "leaderboard/README.md",
     }
     for doc in (README, BASELINES_README):
         for destination in re.findall(r"\[[^\]]+\]\(([^)]+)\)", doc):
@@ -361,6 +367,12 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
             assert destination in allowed_urls, destination
         for path in re.findall(r"configs/[a-zA-Z0-9_./-]+\.yaml", doc):
             assert (ROOT / path).is_file(), path
+
+    for destination in re.findall(r"\[[^\]]+\]\(([^)]+)\)", LEADERBOARD_README):
+        if destination.startswith("http"):
+            assert destination in allowed_urls, destination
+        else:
+            assert (ROOT / "leaderboard" / destination).exists(), destination
 
 
 def test_readme_package_calls_use_named_valid_arguments():

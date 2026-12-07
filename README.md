@@ -72,11 +72,7 @@ Expected columns in `predictions.csv`:
 
 ## Leaderboard Submissions
 
-Reference encoder entries live under `leaderboard/encoders/` and can be validated offline before opening a Pull Request for the [Iditarod Leaderboard](https://huggingface.co/spaces/Datadog/Iditarod):
-
-```bash
-python leaderboard/validate.py leaderboard/encoders/dagnn
-```
+Reference encoder entries, validation rules, and Pull Request instructions for the [Iditarod Leaderboard](https://huggingface.co/spaces/Datadog/Iditarod) live under `leaderboard/` and are documented in [leaderboard/README.md](leaderboard/README.md).
 
 ## Load Datasets
 
