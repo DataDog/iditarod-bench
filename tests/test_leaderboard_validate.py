@@ -218,3 +218,37 @@ def test_validator_rejects_role_key_missing_seeds_tampered_checksums_and_extra_f
     (d6 / "predictions.parquet").write_bytes(b"not allowed")
     with pytest.raises(ValueError, match="Unexpected file"):
         VALIDATE.validate_entry_dir(d6)
+
+
+def test_check_pr_changed_files_recognizes_four_part_encoder_paths_and_guards_forks():
+    valid_paths = [
+        "leaderboard/encoders/my-encoder/metadata.yaml",
+        "leaderboard/encoders/my-encoder/ep.csv",
+        "leaderboard/encoders/my-encoder/tr.csv",
+    ]
+    assert VALIDATE.check_pr_changed_files(valid_paths, is_fork=True) == ["my-encoder"]
+    assert VALIDATE.check_pr_changed_files(valid_paths, is_fork=False) == ["my-encoder"]
+
+    # Fork PR touching baselines or code fails closed
+    with pytest.raises(
+        ValueError, match="only modify files under leaderboard/encoders"
+    ):
+        VALIDATE.check_pr_changed_files(
+            [*valid_paths, "leaderboard/baselines/bm25/tr.csv"], is_fork=True
+        )
+    with pytest.raises(
+        ValueError, match="only modify files under leaderboard/encoders"
+    ):
+        VALIDATE.check_pr_changed_files(
+            ["leaderboard/encoders/extra.txt"], is_fork=True
+        )
+
+    # Fork PR touching two encoder folders fails closed
+    with pytest.raises(ValueError, match="exactly one encoder folder"):
+        VALIDATE.check_pr_changed_files(
+            [
+                "leaderboard/encoders/enc-a/metadata.yaml",
+                "leaderboard/encoders/enc-b/metadata.yaml",
+            ],
+            is_fork=True,
+        )

@@ -1,8 +1,8 @@
-<p align="center">
+# Submitting to the Iditarod Leaderboard
+
+<p>
   <a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="../assets/leaderboard-badge.svg"></a>
 </p>
-
-# Submitting to the Iditarod Leaderboard
 
 To submit a trace encoder, evaluate your predictions across the five official seeds (`13, 75, 142, 271, 404`) with `iditarod.eval.evaluate_predictions(..., strict=True)` and [open a Leaderboard Submission Pull Request](https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md).
 

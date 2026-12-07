@@ -412,6 +412,31 @@ def format_entry_preview(entry: ValidatedEntry) -> str:
     return "\n".join(["", border, *lines, border])
 
 
+def check_pr_changed_files(changed_files: Sequence[str], *, is_fork: bool) -> list[str]:
+    """Classify PR diff paths and enforce single-encoder folder scope on fork PRs."""
+    encoder_slugs: set[str] = set()
+    non_encoder_files: list[str] = []
+    for rel in changed_files:
+        parts = Path(rel).parts
+        if len(parts) == 4 and parts[0] == "leaderboard" and parts[1] == "encoders":
+            encoder_slugs.add(parts[2])
+        else:
+            non_encoder_files.append(rel)
+
+    if is_fork:
+        if non_encoder_files:
+            raise ValueError(
+                "External leaderboard PRs may only modify files under "
+                f"leaderboard/encoders/<slug>/, found: {non_encoder_files}"
+            )
+        if len(encoder_slugs) != 1:
+            raise ValueError(
+                "External leaderboard PRs must add or update exactly one encoder folder, "
+                f"found: {sorted(encoder_slugs)}"
+            )
+    return sorted(encoder_slugs)
+
+
 def format_params_label(params_count: int, *, role: str) -> str:
     """Format an integer backbone parameter count into the canonical Leaderboard label."""
     if role == "baseline":
