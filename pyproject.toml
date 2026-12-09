@@ -33,7 +33,7 @@ baselines = [
     "numpy==2.1.3",
     "scipy==1.15.3",
     "pandas==2.2.3",
-    "pyarrow==24.0.0",
+    "pyarrow==26.0.1",
     "datasets==3.6.0",
     "scikit-learn==1.9.0",
     "lightgbm==4.6.0",
