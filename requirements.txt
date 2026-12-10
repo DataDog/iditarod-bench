@@ -292,7 +292,7 @@ scipy==1.15.3
     #   scikit-learn
 seaborn==0.13.2
     # via ranx
-setuptools==82.0.1
+setuptools==84.2.1
     # via torch
 six==1.17.0
     # via python-dateutil
