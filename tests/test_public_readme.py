@@ -32,7 +32,6 @@ PR_TEMPLATE = (
 INSTALLATION = README.split("## Installation", 1)[1].split("\n## ", 1)[0]
 EVALUATE = README.split("## Evaluate Predictions", 1)[1].split("\n## ", 1)[0]
 LOAD = README.split("## Load Datasets", 1)[1].split("\n## ", 1)[0]
-CITATION = README.split("## Citation", 1)[1]
 
 
 def code_blocks(text):
@@ -151,9 +150,7 @@ def test_readme_section_order_puts_evaluation_ahead_of_loading():
         "Leaderboard Submissions",
         "Load Datasets",
         "Paper Baselines",
-        "Citation",
     ]
-    assert "@article{iditarod2026," in CITATION
 
 
 def test_readme_load_and_evaluate_examples_execute(readme_data, monkeypatch):

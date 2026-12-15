@@ -112,12 +112,3 @@ traces = load_instance_traces(subtask="FD-30s", instance_id=instance_id)
 ## Paper Baselines
 
 Reference encoders, training recipes (`configs/`), and multi-seed batch scripts (`scripts/`) used in the paper live under `baselines/`. Setup and commands are documented in [baselines/README.md](baselines/README.md).
-
-## Citation
-
-```bibtex
-@article{iditarod2026,
-  title={{Iditarod: What Makes a Good Distributed Trace Representation?}},
-  year={2026}
-}
-```
