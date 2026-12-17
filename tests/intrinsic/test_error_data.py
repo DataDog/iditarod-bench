@@ -153,7 +153,6 @@ def test_error_propagation_configs_and_task_registry() -> None:
         "configs/ep/gin.yaml",
         "configs/ep/gatv2.yaml",
         "configs/ep/dagnn.yaml",
-        "configs/ep/pace.yaml",
         "configs/ep/dagformer.yaml",
         "configs/ep/san.yaml",
         "configs/ep/graphormer.yaml",

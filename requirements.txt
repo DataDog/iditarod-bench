@@ -80,8 +80,6 @@ idna==3.18
     # via
     #   requests
     #   yarl
-igraph==0.11.6
-    # via python-igraph
 ijson==3.5.0
     # via ir-datasets
 inscriptis==2.7.5
@@ -247,7 +245,6 @@ python-dateutil==2.9.0.post0
     # via
     #   matplotlib
     #   pandas
-python-igraph==0.11.6
 pytorch-lightning==2.6.5
     # via lightning
 pytz==2026.2
@@ -302,8 +299,6 @@ sympy==1.14.0
     # via torch
 tabulate==0.10.0
     # via ranx
-texttable==1.7.0
-    # via igraph
 threadpoolctl==3.6.0
     # via scikit-learn
 tokenizers==0.22.2

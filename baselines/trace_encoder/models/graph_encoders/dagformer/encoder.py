@@ -66,7 +66,7 @@ class DAGformerTraceEncoder(nn.Module):
         self._use_dagpe = use_dagpe
         self.max_depth = max_depth
 
-        # Node-feature embedding -> d_model (pure affine, no activation; transformer convention, as SAT/PACE).
+        # Node-feature embedding -> d_model (pure affine, no activation, following SAT).
         self.embed_layers = nn.ModuleList(
             [nn.Embedding(vocab_size, embed_dim) for vocab_size in embed_vocab_sizes.values()]
         )

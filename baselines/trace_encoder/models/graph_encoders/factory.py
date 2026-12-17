@@ -9,7 +9,6 @@ from baselines.trace_encoder.models.graph_encoders.mpnn import (
     GCNTraceEncoder,
     GINTraceEncoder,
 )
-from baselines.trace_encoder.models.graph_encoders.pace import PACETraceEncoder
 from baselines.trace_encoder.models.graph_encoders.san import SANTraceEncoder
 
 _REGISTRY: dict[str, type[nn.Module]] = {
@@ -21,7 +20,6 @@ _REGISTRY: dict[str, type[nn.Module]] = {
     "san": SANTraceEncoder,
     "dagnn": DAGNNTraceEncoder,
     "dagformer": DAGformerTraceEncoder,
-    "pace": PACETraceEncoder,
 }
 
 

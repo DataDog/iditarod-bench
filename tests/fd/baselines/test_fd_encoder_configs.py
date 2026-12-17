@@ -21,14 +21,13 @@ TR_REFERENCES = {
     "san": "san",
     "gt": "gt",
     "dagnn": "dagnn",
-    "pace": "pace",
     "dagformer": "dagformer",
     "deepset": "deepset",
     "set_transformer": "set_transformer",
 }
 LANGUAGE_ENCODERS = ("minilm", "qwen", "embeddinggemma")
 ALL_ENCODERS = tuple(TR_REFERENCES) + LANGUAGE_ENCODERS
-BATCH_ONE_ENCODERS = {"graphormer", "pace", "san", "dagformer"}
+BATCH_ONE_ENCODERS = {"graphormer", "san", "dagformer"}
 
 TRAINER_SHAPES = {
     "stv": ("32-true", 4, 32),
@@ -40,7 +39,6 @@ TRAINER_SHAPES = {
     "san": ("32-true", 1, 128),
     "gt": ("bf16-mixed", 4, 32),
     "dagnn": ("bf16-mixed", 4, 32),
-    "pace": ("32-true", 1, 128),
     "dagformer": ("bf16-mixed", 1, 128),
     "deepset": ("32-true", 4, 32),
     "set_transformer": ("32-true", 4, 32),
@@ -51,7 +49,6 @@ TRAINER_SHAPES = {
 
 TRAINER_LEARNING_RATES = {
     "graphormer": 0.00001,
-    "pace": 0.00001,
     "san": 0.00001,
     "gt": 0.0007,
     "dagformer": 0.0003,

@@ -21,7 +21,6 @@ MODELS = (
     "san",
     "dagnn",
     "dagformer",
-    "pace",
 )
 ROOT = Path(__file__).resolve().parents[2]
 

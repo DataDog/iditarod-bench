@@ -70,38 +70,30 @@ def test_prediction_graph_batch_subset_preserves_dense_graph_attributes() -> Non
             x=torch.tensor([[index], [index + 1]]),
             edge_index=torch.tensor([[0], [1]]),
             spatial_pos=torch.arange(4),
-            pace_reach=torch.ones(4, dtype=torch.bool),
         )
         for index in (0, 10, 20)
     ]
     batch = Batch.from_data_list(graphs)
     batch.spatial_pos = torch.arange(12).reshape(3, 2, 2)
-    batch.pace_reach = torch.ones(3, 2, 2, dtype=torch.bool)
 
     subset = dual_encoder.TRDualEncoder._prediction_graph_batch_subset(batch, [0, 2])
 
     assert subset.num_graphs == 2
     torch.testing.assert_close(subset.x, torch.tensor([[0], [1], [20], [21]]))
     torch.testing.assert_close(subset.spatial_pos, batch.spatial_pos[[0, 2]])
-    torch.testing.assert_close(subset.pace_reach, batch.pace_reach[[0, 2]])
     assert batch.spatial_pos.shape == (3, 2, 2)  # Subsetting never mutates the input.
 
 
-@pytest.fixture(params=["pace", "graphormer"])
-def unequal_graphs(request):
+@pytest.fixture
+def unequal_graphs():
     root = Path(__file__).resolve().parents[2]
-    name = request.param
-    cfg = load_config(root / f"configs/tr/finetune/{name}.yaml").trace_encoder
+    cfg = load_config(root / "configs/tr/finetune/graphormer.yaml").trace_encoder
     cfg.gnn_hidden_dim = cfg.gnn_output_dim = 16
     cfg.gnn_num_layers = 1
     cfg.gnn_dropout = 0.0
     cfg.gnn_extra_args["num_heads"] = 2
-    if name == "pace":
-        cfg.gnn_extra_args["max_n"] = 8
-        counts = [1, 3]  # PACE adds a virtual sink to each graph.
-    else:
-        cfg.gnn_extra_args.update(ffn_dim=16, attention_dropout=0.0)
-        counts = [2, 4]
+    cfg.gnn_extra_args.update(ffn_dim=16, attention_dropout=0.0)
+    counts = [2, 4]
     spans = pd.DataFrame([
         dict(trace_id=tid, span_id=f"{tid}-{i}",
              parent_id="0" if i == 0 else f"{tid}-{i - 1}",
@@ -119,7 +111,7 @@ def unequal_graphs(request):
 
     torch.manual_seed(13)
     encoder = build_trace_encoder(cfg, dataset.model_input_spec()).eval()
-    return encoder, collate, "pace_reach" if name == "pace" else "spatial_pos"
+    return encoder, collate, "spatial_pos"
 
 
 @pytest.mark.parametrize("indices", [[0], [1, 0]])
