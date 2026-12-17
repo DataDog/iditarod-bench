@@ -306,7 +306,6 @@ def test_latency_bottleneck_configs_and_task_registry() -> None:
         "configs/lb/gin.yaml",
         "configs/lb/gatv2.yaml",
         "configs/lb/dagnn.yaml",
-        "configs/lb/pace.yaml",
         "configs/lb/dagformer.yaml",
         "configs/lb/san.yaml",
         "configs/lb/graphormer.yaml",

@@ -30,7 +30,6 @@ class SetTraceDataset(GraphTraceDataset):
             make_undirected=False,
             lap_eig_k=0,
             compute_topo_depth=False,
-            compute_pace_struct=False,
             compute_dag_struct=False,
         )
 

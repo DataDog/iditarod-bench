@@ -20,7 +20,6 @@ MODELS = {
     "handcrafted",
     "minilm",
     "embeddinggemma",
-    "pace",
     "qwen",
     "san",
     "scpv",

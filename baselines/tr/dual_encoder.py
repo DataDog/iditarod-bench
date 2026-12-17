@@ -555,7 +555,7 @@ class TRDualEncoder(BaseLightningModule):
         # normal get_example path cannot slice them using its original flat metadata.
         source = copy.copy(batch)
         dense_attributes = {}
-        for key in ("spatial_pos", "pace_reach"):
+        for key in ("spatial_pos",):
             value = getattr(source, key, None)
             if value is not None and value.ndim == 3:
                 dense_attributes[key] = value

@@ -212,10 +212,9 @@ class TraceEncoderConfig:
     gnn_num_layers: int = field(default=4, metadata={"help": "Number of graph encoder layers"})
     gnn_dropout: float = field(default=0.1, metadata={"help": "Graph encoder dropout probability"})
     gnn_extra_args: Dict[str, Any] = field(default_factory=dict, metadata={"help": "Model-specific graph encoder kwargs"})
-    lap_eig_k: int = field(default=0, metadata={"help": "Builder-side: precompute top-K Laplacian eigenvectors per graph as positional encoding (0 disables; used by Graph Transformer)"})
-    compute_topo_depth: bool = field(default=False, metadata={"help": "Builder-side: precompute per-node forward/reverse topological depth per graph (0/False disables; required by DAGNN)"})
-    compute_pace_struct: bool = field(default=False, metadata={"help": "Builder-side: precompute PACE structure per graph — virtual super-sink node, canonical node index, and ancestor reachability mask (required by PACE)"})
-    compute_dag_struct: bool = field(default=False, metadata={"help": "Builder-side: precompute DAGformer structure per graph — bidirectional reachability edge set (DAGRA) + per-node longest-path depth (DAGPE) (required by DAGformer)"})
+    lap_eig_k: int = field(default=0, metadata={"help": "Builder-side: precompute top-K Laplacian eigenvectors per graph as positional encoding (0 disables, used by Graph Transformer)"})
+    compute_topo_depth: bool = field(default=False, metadata={"help": "Builder-side: precompute per-node forward/reverse topological depth per graph (0/False disables, required by DAGNN)"})
+    compute_dag_struct: bool = field(default=False, metadata={"help": "Builder-side: precompute DAGformer structure per graph: bidirectional reachability edge set (DAGRA) + per-node longest-path depth (DAGPE) (required by DAGformer)"})
     make_undirected: bool = field(default=False, metadata={"help": "Add reverse edges to make the span tree undirected"})
     use_vn: bool = field(default=True, metadata={"help": "Add a virtual node connected to all spans for global mixing"})
     pooling: Literal["sum", "mean", "attention", "vn", "jk_sum", "gated"] = field(
@@ -314,25 +313,8 @@ class TraceEncoderConfig:
                         "model_name='dagnn' requires compute_topo_depth=True "
                         "(builder-side per-node topological depth)"
                     )
-            if self.model_name == "pace":
-                # PACE needs directed edges + its build-time struct; compute_topo_depth is DAGNN-only (exclusive).
-                if self.make_undirected:
-                    raise ValueError(
-                        "model_name='pace' requires make_undirected=False "
-                        "(PACE needs directed parent->child edges)"
-                    )
-                if not self.compute_pace_struct:
-                    raise ValueError(
-                        "model_name='pace' requires compute_pace_struct=True "
-                        "(builder-side virtual super-sink + canonical index + reachability)"
-                    )
-                if self.compute_topo_depth:
-                    raise ValueError(
-                        "model_name='pace' is incompatible with compute_topo_depth=True "
-                        "(DAGNN-specific; PACE uses compute_pace_struct instead)"
-                    )
             if self.model_name == "dagformer":
-                # DAGformer reads the directed DAG; needs compute_dag_struct; exclusive with topo/pace.
+                # DAGformer reads the directed DAG, needs compute_dag_struct, and is exclusive with topo depth.
                 if self.make_undirected:
                     raise ValueError(
                         "model_name='dagformer' requires make_undirected=False "
@@ -343,14 +325,14 @@ class TraceEncoderConfig:
                         "model_name='dagformer' requires compute_dag_struct=True "
                         "(builder-side bidirectional reachability + per-node depth)"
                     )
-                if self.compute_topo_depth or self.compute_pace_struct:
+                if self.compute_topo_depth:
                     raise ValueError(
-                        "model_name='dagformer' is incompatible with compute_topo_depth / "
-                        "compute_pace_struct (those belong to DAGNN / PACE)"
+                        "model_name='dagformer' is incompatible with compute_topo_depth "
+                        "(DAGNN-specific)"
                     )
                 if self.lap_eig_k > 0:
                     raise ValueError(
-                        "model_name='dagformer' ignores lap_eig_k (no LapEig in its pipeline); set lap_eig_k=0"
+                        "model_name='dagformer' ignores lap_eig_k (no LapEig in its pipeline), set lap_eig_k=0"
                     )
         if self.encoder_type == "set":
             if self.model_name not in {"deepset", "set_transformer"}:
@@ -382,7 +364,6 @@ class TraceEncoderConfig:
                     ("make_undirected", self.make_undirected),
                     ("lap_eig_k", self.lap_eig_k > 0),
                     ("compute_topo_depth", self.compute_topo_depth),
-                    ("compute_pace_struct", self.compute_pace_struct),
                     ("compute_dag_struct", self.compute_dag_struct),
                 )
                 if enabled

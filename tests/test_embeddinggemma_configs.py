@@ -40,7 +40,7 @@ def assert_resolved(raw, resolved):
 
 def test_embeddinggemma_exact_seven_public_recipe_locations():
     assert {str(path.relative_to(ROOT)) for path in (ROOT / "configs").rglob("*embeddinggemma*.yaml")} == set(RECIPES)
-    assert len(list((ROOT / "configs").rglob("*.yaml"))) == 151
+    assert len(list((ROOT / "configs").rglob("*.yaml"))) == 144
 
 
 @pytest.mark.parametrize("recipe", RECIPES)

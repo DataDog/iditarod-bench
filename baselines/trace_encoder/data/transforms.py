@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import logging
 
-import igraph
 import numpy as np
 import scipy.sparse as sp
 import torch
@@ -119,67 +118,16 @@ class TopoDepth(BaseTransform):
         return data
 
 
-# -- PACE build-time structure: PaceVirtualSink -> PaceCanonical -> PaceReach (DIRECTED edges) ----------
-
-
-class PaceVirtualSink(BaseTransform):
-    """Append PACE's virtual super-sink ``v*`` (edge ``leaf -> v*`` from every out-degree-0 node) so the
-    augmented DAG has one sink reachable from all - the readout node. Runs FIRST; injected post-normalisation."""
-
-    def __init__(self, virtual_cat: list[int], onehot_total_dim: int, n_numerical: int) -> None:
-        self.virtual_cat = torch.tensor(virtual_cat, dtype=torch.long).view(1, -1)  # (1, n_embed_feats)
-        self.onehot_total_dim = onehot_total_dim
-        self.n_numerical = n_numerical
-
-    def forward(self, data: Data) -> Data:
-        n = data.num_nodes
-        ei = data.edge_index
-        out_deg = degree(ei[0], n, dtype=torch.long) if ei.numel() else torch.zeros(n, dtype=torch.long)
-        leaves = (out_deg == 0).nonzero(as_tuple=True)[0]            # out-degree-0 nodes -> point to v*
-        vstar = n                                                   # new node, appended last
-        data.x_cat = torch.cat([data.x_cat, self.virtual_cat], dim=0)
-        data.x_onehot = torch.cat(
-            [data.x_onehot, data.x_onehot.new_zeros(1, self.onehot_total_dim)], dim=0
-        )
-        data.x_num = torch.cat([data.x_num, data.x_num.new_zeros(1, self.n_numerical)], dim=0)
-        sink_edges = torch.stack([leaves, torch.full((leaves.numel(),), vstar, dtype=torch.long)])
-        data.edge_index = torch.cat([ei, sink_edges], dim=1)
-        data.num_nodes = n + 1
-        return data
-
-
-class PaceCanonical(BaseTransform):
-    """Canonical node index for the dag2seq PE: igraph ``canonical_permutation`` on the DIRECTED graph,
-    colored by discrete features. Stores ``pace_canon_idx`` (N,) long. Runs after PaceVirtualSink."""
-
-    def forward(self, data: Data) -> Data:
-        n = data.num_nodes
-        edges = data.edge_index.t().tolist()
-        g = igraph.Graph(n=n, edges=edges, directed=True)
-        perm = g.canonical_permutation(color=_node_colors(data))
-        data.pace_canon_idx = torch.tensor(perm, dtype=torch.long)
-        return data
-
-
-class PaceReach(BaseTransform):
-    """Ancestor reachability for PACE's attention mask, flat row-major (N*N,) int8 (``v*``'s row is
-    all-ones). Flat like ``spatial_pos``; ``collate`` densifies it to ``(B, Nmax, Nmax)``."""
-
-    def forward(self, data: Data) -> Data:
-        data.pace_reach = _pace_reachability(data.edge_index, data.num_nodes)
-        return data
-
-
 # -- DAGformer build-time structure: DAGRA reachability + DAGPE depth (DIRECTED edges) ----------
 
 
 class DagStruct(BaseTransform):
     """DAGformer build-time structure (Luo, Thost & Shi, NeurIPS 2023): the bidirectional reachability edge
-    set ``dag_rr_edge_index`` (transitive closure + self-loops; DAGRA) and per-node depth ``dag_depth`` (DAGPE)."""
+    set ``dag_rr_edge_index`` (transitive closure + self-loops, DAGRA) and per-node depth ``dag_depth`` (DAGPE)."""
 
     def forward(self, data: Data) -> Data:
         n = data.num_nodes
-        reach = _pace_reachability(data.edge_index, n).view(n, n).bool()  # reach[q,k]: k ancestor of q, or k==q
+        reach = _dag_reachability(data.edge_index, n).view(n, n).bool()   # reach[q,k]: k ancestor of q, or k==q
         comp = reach | reach.t()                                          # comparable u self (diagonal kept)
         data.dag_rr_edge_index = dense_to_sparse(comp)[0]                 # (2, |R|) long; self-loops included
         data.dag_depth = _top_sort_depth(data.edge_index, n)             # (N,) long, longest-path, root=0
@@ -320,19 +268,9 @@ def _top_sort_depth(edge_index: torch.Tensor, n: int) -> torch.Tensor:
     return torch.from_numpy(depth)
 
 
-def _node_colors(data: Data) -> list[int]:
-    """Stable per-node color for canonical labeling: a deterministic id per distinct DISCRETE-feature
-    tuple, assigned by SORTED order (NOT salted ``hash()``, so it is stable across processes/runs)."""
-    cat = data.x_cat.tolist()
-    onehot = data.x_onehot.to(torch.int64).tolist()  # one-hot entries are 0/1
-    keys = [tuple(c) + tuple(o) for c, o in zip(cat, onehot)]
-    order = {k: i for i, k in enumerate(sorted(set(keys)))}
-    return [order[k] for k in keys]
-
-
-def _pace_reachability(edge_index: torch.Tensor, n: int) -> torch.Tensor:
-    """Ancestor reachability for PACE's mask, flat row-major (N*N,) int8: ``reach[q,k]=1`` iff ``k``
-    reaches ``q`` (ancestor) or ``k==q``. Topological propagation (no O(N^3) matrix power)."""
+def _dag_reachability(edge_index: torch.Tensor, n: int) -> torch.Tensor:
+    """Ancestor reachability flat row-major (N*N,) int8: ``reach[q,k]=1`` iff ``k`` reaches ``q``
+    (ancestor) or ``k==q``. Topological propagation (no O(N^3) matrix power)."""
     reach = np.zeros((n, n), dtype=np.int8)
     np.fill_diagonal(reach, 1)  # k == q (self); every row keeps >=1 unmasked entry
     if edge_index.numel():

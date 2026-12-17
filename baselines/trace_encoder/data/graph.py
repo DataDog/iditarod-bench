@@ -33,9 +33,6 @@ from baselines.trace_encoder.data.transforms import (
     Centrality,
     DagStruct,
     LapEigPE,
-    PaceCanonical,
-    PaceReach,
-    PaceVirtualSink,
     SignFlip,
     SpatialPos,
     TopoDepth,
@@ -48,11 +45,10 @@ _VALID_NORMS = frozenset(["none", "log1p", "zscore", "minmax", "graph_zscore", "
 
 _PERSIST_CHUNK = 10_000  # graphs materialised in RAM per insert (keeps the build streaming)
 
-# The only per-trace attrs collate densifies into (B, Nmax, Nmax) - the quadratic cost. Each is
-# read by exactly one encoder (spatial_pos -> Graphormer, pace_reach -> PACE; see each encoder's
-# `uses_dense_struct`). The `dense_keep` arg to collate drops the ones the target encoder does not
-# consume, so e.g. a GIN batch never builds/moves a spatial_pos it never reads.
-_DENSE_STRUCT_KEYS = frozenset({"spatial_pos", "pace_reach"})
+# Per-trace attrs that collate densifies into (B, Nmax, Nmax) (spatial_pos -> Graphormer, see
+# each encoder's `uses_dense_struct`). The `dense_keep` arg to collate drops any dense attr the
+# target encoder does not consume, so e.g. a GIN batch never builds or moves a spatial_pos.
+_DENSE_STRUCT_KEYS = frozenset({"spatial_pos"})
 
 
 # =============================================================================
@@ -125,7 +121,6 @@ class GraphTraceDataset(TraceDataset):
         make_undirected: bool,
         lap_eig_k: int = 0,
         compute_topo_depth: bool = False,
-        compute_pace_struct: bool = False,
         compute_dag_struct: bool = False,
     ) -> None:
         super().__init__()
@@ -135,7 +130,7 @@ class GraphTraceDataset(TraceDataset):
         self._init_config(
             embed_features, embed_dim, onehot_features, numerical_features,
             numerical_normalization, make_undirected, lap_eig_k, compute_topo_depth,
-            compute_pace_struct, compute_dag_struct,
+            compute_dag_struct,
         )
         self._fitted = False
         # Read-side state (per-thread SQLite handle; opened lazily in _ensure_graph_db).
@@ -154,7 +149,6 @@ class GraphTraceDataset(TraceDataset):
         make_undirected: bool,
         lap_eig_k: int,
         compute_topo_depth: bool = False,
-        compute_pace_struct: bool = False,
         compute_dag_struct: bool = False,
     ) -> None:
         if lap_eig_k < 0:
@@ -166,7 +160,6 @@ class GraphTraceDataset(TraceDataset):
         self._make_undirected = make_undirected
         self._lap_eig_k = lap_eig_k
         self._compute_topo_depth = compute_topo_depth
-        self._compute_pace_struct = compute_pace_struct
         self._compute_dag_struct = compute_dag_struct
 
         if isinstance(numerical_normalization, str):
@@ -186,13 +179,6 @@ class GraphTraceDataset(TraceDataset):
         self._pipeline = self._make_pipeline()
 
     def _make_pipeline(self) -> Compose:
-        # PACE's own pipeline (virtual super-sink -> canonical index -> reachability); no Centrality/SPD/Laplacian.
-        if self._compute_pace_struct:
-            return Compose([
-                PaceVirtualSink(self._virtual_cat(), self.onehot_total_dim, len(self._numerical_features)),
-                PaceCanonical(),
-                PaceReach(),
-            ])
         # DAGformer pipeline: DAGRA reachability edges + DAGPE depth (directed edges, no centrality/SPD).
         if self._compute_dag_struct:
             return Compose([DagStruct()])
@@ -207,10 +193,6 @@ class GraphTraceDataset(TraceDataset):
             steps.append(Undirected())
         return Compose(steps)
 
-    def _virtual_cat(self) -> list[int]:
-        """v*'s per-embed-feature index: the reserved ``<VIRTUAL>`` id (filled by fit(); 0 pre-fit)."""
-        return [self._embed_vocabs.get(feat, {}).get("<VIRTUAL>", 0) for feat in self._embed_features]
-
     @classmethod
     def from_config(cls, cfg: Any) -> "GraphTraceDataset":
         return cls(
@@ -222,7 +204,6 @@ class GraphTraceDataset(TraceDataset):
             make_undirected=cfg.make_undirected,
             lap_eig_k=cfg.lap_eig_k,
             compute_topo_depth=cfg.compute_topo_depth,
-            compute_pace_struct=cfg.compute_pace_struct,
             compute_dag_struct=cfg.compute_dag_struct,
         )
 
@@ -286,9 +267,6 @@ class GraphTraceDataset(TraceDataset):
         for feat in self._embed_features:
             values = sorted(embed_uniques[feat])
             self._embed_vocabs[feat] = {"<UNK>": 0, **{v: i + 1 for i, v in enumerate(values)}}
-            if self._compute_pace_struct:
-                # Reserve a dedicated <VIRTUAL> id (last index) so v* gets its own learned embedding.
-                self._embed_vocabs[feat]["<VIRTUAL>"] = len(self._embed_vocabs[feat])
 
         for feat in self._onehot_features:
             self._onehot_vocabs[feat] = sorted(onehot_uniques[feat])
@@ -306,7 +284,6 @@ class GraphTraceDataset(TraceDataset):
                 self._num_stats[feat] = {"min": a["min"], "range": max(a["max"] - a["min"], 1e-8)}
 
         self._fitted = True
-        # Rebuild the pipeline now vocabs exist (PACE's PaceVirtualSink needs <VIRTUAL> ids + one-hot width).
         self._pipeline = self._make_pipeline()
         logger.info("GraphTraceDataset fit: %d train traces, %d spans", n_traces, n_spans)
 
@@ -414,7 +391,6 @@ class GraphTraceDataset(TraceDataset):
             "make_undirected": self._make_undirected,
             "lap_eig_k": self._lap_eig_k,
             "compute_topo_depth": self._compute_topo_depth,
-            "compute_pace_struct": self._compute_pace_struct,
             "compute_dag_struct": self._compute_dag_struct,
             "embed_vocabs": self._embed_vocabs,
             "onehot_vocabs": self._onehot_vocabs,
@@ -426,9 +402,7 @@ class GraphTraceDataset(TraceDataset):
     def cache_fingerprint(self) -> str:
         # Value-affecting fit-config -> the cache-dir key. embed/onehot are sorted; num/num_norm
         # keep config order - preserve that asymmetry exactly (it IS the cache key).
-        if self._compute_pace_struct:
-            suffix = ":pace_struct"
-        elif self._compute_dag_struct:
+        if self._compute_dag_struct:
             suffix = ":dag_struct"
         else:
             suffix = ":with_centrality_spd"
@@ -488,20 +462,6 @@ class GraphTraceDataset(TraceDataset):
         # A single-node zero dummy carrying EXACTLY the fields build() produces for this config -
         # incl. lap_eigvals / lap_eig_n_valid when lap_eig_k > 0.
         schema = self.db_schema()
-        if self._compute_pace_struct:
-            # 2-node augmented dummy (real node 0 -> v*), matching build() on a single-span trace.
-            x_cat = torch.zeros((2, len(self._embed_features)), dtype=torch.long)
-            if self._embed_features:
-                x_cat[1] = torch.tensor(self._virtual_cat(), dtype=torch.long)
-            return Data(
-                x_cat=x_cat,
-                x_onehot=torch.zeros((2, self.onehot_total_dim), dtype=torch.float32),
-                x_num=torch.zeros((2, len(self._numerical_features)), dtype=torch.float32),
-                edge_index=torch.tensor([[0], [1]], dtype=torch.long),
-                pace_canon_idx=torch.tensor([0, 1], dtype=torch.long),
-                pace_reach=torch.tensor([1, 0, 1, 1], dtype=torch.int8),
-                num_nodes=2,
-            )
         if self._compute_dag_struct:
             # Single-node dummy with a self-loop reachability edge (DAGRA self-loop) and depth 0.
             return Data(
@@ -534,8 +494,8 @@ class GraphTraceDataset(TraceDataset):
     def collate(
         self, samples: list[TraceSample | None], dense_keep: frozenset[str] | None = None
     ) -> TraceBatch:
-        """Collate per-trace ``Data`` into a PyG ``Batch``, densifying ``spatial_pos`` / ``pace_reach``
-        into ``(B, Nmax, Nmax)``.
+        """Collate per-trace ``Data`` into a PyG ``Batch``, densifying ``spatial_pos`` into
+        ``(B, Nmax, Nmax)``.
 
         ``dense_keep`` (the target encoder's :attr:`uses_dense_struct`): when given, the dense struct
         attrs NOT in it are dropped BEFORE batching, so they are never concatenated (``O(ΣNi²)``),
@@ -555,8 +515,6 @@ class GraphTraceDataset(TraceDataset):
         batch = Batch.from_data_list(resolved)
         if hasattr(batch, "spatial_pos") and batch.spatial_pos is not None:
             batch.spatial_pos = _dense_spatial_pos(batch)
-        if hasattr(batch, "pace_reach") and batch.pace_reach is not None:
-            batch.pace_reach = _dense_reach(batch)
         return batch
 
     def __getstate__(self) -> dict:
@@ -617,17 +575,6 @@ class GraphTraceDataset(TraceDataset):
         """
         if not self._fitted:
             raise RuntimeError("GraphTraceDataset.db_schema requires fit() / load() first")
-        if self._compute_pace_struct:
-            # PACE-only fields: canonical index (one-hot PE) + flat ancestor reachability (mask).
-            return {
-                "x_cat":          {"dtype": torch.long,    "size": (-1, len(self._embed_features))},
-                "x_onehot":       {"dtype": torch.float32, "size": (-1, self.onehot_total_dim)},
-                "x_num":          {"dtype": torch.float32, "size": (-1, len(self._numerical_features))},
-                "edge_index":     {"dtype": torch.long,    "size": (2, -1)},
-                "pace_canon_idx": {"dtype": torch.long,    "size": (-1,)},
-                "pace_reach":     {"dtype": torch.int8,    "size": (-1,)},
-                "num_nodes":      int,
-            }
         if self._compute_dag_struct:
             # DAGformer fields: reachability edge set (DAGRA, stored like edge_index) + per-node depth (DAGPE).
             return {
@@ -767,7 +714,6 @@ class GraphTraceDataset(TraceDataset):
             "make_undirected": data["make_undirected"],
             "lap_eig_k": data.get("lap_eig_k", 0),
             "compute_topo_depth": data.get("compute_topo_depth", False),
-            "compute_pace_struct": data.get("compute_pace_struct", False),
             "compute_dag_struct": data.get("compute_dag_struct", False),
         }
 
@@ -776,10 +722,6 @@ class GraphTraceDataset(TraceDataset):
         self._onehot_vocabs = data["onehot_vocabs"]
         self._num_stats = data["num_stats"]
         self._fitted = True
-        # Rebuild the pipeline now the real vocabs are loaded (mirrors fit()): without this, a
-        # load_state()-then-build() path (e.g. parallel build workers) would keep the empty-vocab
-        # pipeline from _init_config, baking wrong <VIRTUAL> ids / one-hot width into PACE's
-        # PaceVirtualSink. Harmless for non-PACE pipelines; load-bearing for compute_pace_struct.
         self._pipeline = self._make_pipeline()
 
 
@@ -802,22 +744,5 @@ def _dense_spatial_pos(batch: Batch) -> torch.Tensor:
     for i, n_i in enumerate(n_per_graph):
         end = offset + n_i * n_i
         dense[i, :n_i, :n_i] = flat[offset:end].view(n_i, n_i)
-        offset = end
-    return dense
-
-
-def _dense_reach(batch: Batch) -> torch.Tensor:
-    """Slice flat ``batch.pace_reach`` per graph and pad into ``(B, Nmax, Nmax)`` bool (pad cells
-    ``False``). Mirrors :func:`_dense_spatial_pos`; the encoder ORs in the identity for NaN-safety."""
-    ptr = batch.ptr  # (B+1,)
-    flat = batch.pace_reach
-    n_per_graph = (ptr[1:] - ptr[:-1]).tolist()
-    Nmax = max(n_per_graph) if n_per_graph else 0
-    B = len(n_per_graph)
-    dense = torch.zeros((B, Nmax, Nmax), dtype=torch.bool, device=flat.device)
-    offset = 0
-    for i, n_i in enumerate(n_per_graph):
-        end = offset + n_i * n_i
-        dense[i, :n_i, :n_i] = flat[offset:end].view(n_i, n_i).bool()
         offset = end
     return dense
