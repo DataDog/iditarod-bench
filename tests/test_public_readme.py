@@ -150,7 +150,10 @@ def test_readme_section_order_puts_evaluation_ahead_of_loading():
         "Leaderboard Submissions",
         "Load Datasets",
         "Paper Baselines",
+        "Citation",
     ]
+    assert "miccinilli2026iditarodmakesgooddistributed" in README
+    assert "eprint={2612.29133}" in README
 
 
 def test_readme_load_and_evaluate_examples_execute(readme_data, monkeypatch):
@@ -355,6 +358,7 @@ def test_readme_assets_links_typography_and_no_internal_leaks():
         "https://docs.astral.sh/uv/getting-started/installation/",
         "https://lightgbm.readthedocs.io/en/latest/FAQ.html",
         "https://github.com/DataDog/iditarod-bench/compare?expand=1&template=leaderboard_submission.md",
+        "https://arxiv.org/abs/2612.29133",
         "LICENSE",
         "baselines/README.md",
         "leaderboard/README.md",
