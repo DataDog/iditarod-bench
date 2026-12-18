@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.python.org/downloads/"><img alt="Python 3.12" src="assets/python-badge.svg"></a>&nbsp;<a href="LICENSE"><img alt="License: Apache-2.0" src="assets/license-badge.svg"></a>&nbsp;<a href="https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0"><img alt="Iditarod Collection" src="assets/collection-badge.svg"></a>&nbsp;<a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="assets/leaderboard-badge.svg"></a>
+  <a href="https://www.python.org/downloads/"><img alt="Python 3.12" src="assets/python-badge.svg"></a>&nbsp;<a href="LICENSE"><img alt="License: Apache-2.0" src="assets/license-badge.svg"></a>&nbsp;<a href="https://huggingface.co/collections/Datadog/iditarod-6b0e712b8d31eaa7c4ff7fc0"><img alt="Iditarod Collection" src="assets/collection-badge.svg"></a>&nbsp;<a href="https://huggingface.co/spaces/Datadog/Iditarod"><img alt="Iditarod Leaderboard" src="assets/leaderboard-badge.svg"></a>&nbsp;<a href="https://arxiv.org/abs/2612.29133"><img alt="arXiv:2612.29133" src="assets/arxiv-badge.svg"></a>
 </p>
 
 # Iditarod
@@ -112,3 +112,17 @@ traces = load_instance_traces(subtask="FD-30s", instance_id=instance_id)
 ## Paper Baselines
 
 Reference encoders, training recipes (`configs/`), and multi-seed batch scripts (`scripts/`) used in the paper live under `baselines/`. Setup and commands are documented in [baselines/README.md](baselines/README.md).
+
+## Citation
+
+```bibtex
+@misc{miccinilli2026iditarodmakesgooddistributed,
+      title={Iditarod: What Makes a Good Distributed Trace Representation?},
+      author={Hugo Miccinilli and Ben Cohen and Ameet Talwalkar and Othmane Abou-Amal and David Asker and Wassila Ouerdane and Mikhail Khodak},
+      year={2026},
+      eprint={2612.29133},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2612.29133},
+}
+```
